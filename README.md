@@ -40,7 +40,7 @@ curl -LsSf https://github.com/andyfowler/addrbench/releases/latest/download/addr
 Or with Cargo, which needs stable Rust and a C compiler:
 
 ```sh
-cargo install --locked --git https://github.com/andyfowler/addrbench
+cargo install --locked addrbench
 ```
 
 To build from a checkout, see [Compiling](#compiling).
