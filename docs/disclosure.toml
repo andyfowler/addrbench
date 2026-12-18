@@ -1,0 +1,40 @@
+# Disclosure file: what addrbench cannot measure about a system, written by its operator.
+#
+#   addrbench run   <system> --base-url <url> --batch <id> --disclosure disclosure.toml
+#   addrbench speed <system> --base-url <url> --batch <id> --disclosure disclosure.toml
+#
+# It is copied, comments and all, into each run directory as disclosure.toml, shown in the
+# report as "declared by the operator", and published beside the results. Every key is
+# optional; leave out what you do not know rather than guess. Keep secrets out: no API key,
+# password or private host name.
+
+# The system's own version, as it reports it.
+version = "4.5.0"
+
+# Index or database size on disk, GB (e.g. `du -s` of the data directory).
+index_gb = 212
+
+# Resident memory while answering, GB (e.g. RSS of the server processes after the speed run).
+resident_gb = 38
+
+# Time to build or import the index from its sources, hours.
+build_hours = 19
+
+# Time from starting the system to its first answer, seconds.
+startup_s = 45
+
+# How it was started: the command, container image and tag, or service unit.
+started = "docker run -p 8080:8080 mediagis/nominatim:4.5 (image defaults)"
+
+# Any change from the documented defaults. "none" for a default configuration. A tuned system
+# is its own entry, named <system>-tuned.
+tuning = "none"
+
+# The data it was built from, one table per source, with the extract's or release's date.
+[[data]]
+name = "openstreetmap"
+date = "2026-11-30"
+
+# [[data]]
+# name = "openaddresses"
+# date = "2026-10-15"

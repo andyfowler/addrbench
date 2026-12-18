@@ -1,0 +1,18 @@
+[
+  {
+    "place_id": 288470311,
+    "licence": "Data © OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
+    "osm_type": "way",
+    "osm_id": 25362791,
+    "lat": "44.9786150",
+    "lon": "-93.2683420",
+    "category": "highway",
+    "type": "secondary",
+    "place_rank": 26,
+    "importance": 0.0533,
+    "addresstype": "road",
+    "name": "South 5th Street",
+    "display_name": "South 5th Street, Downtown West, Minneapolis, Hennepin County, Minnesota, 55402, United States",
+    "boundingbox": ["44.9718", "44.9840", "-93.2780", "-93.2570"]
+  }
+]

@@ -1,0 +1,44 @@
+# Nominatim (OpenStreetMap), self-hosted. https://nominatim.org/release-docs/latest/api/Search/
+#
+# Levels come from `addresstype` first, then `place_rank` (30 is Nominatim's
+# house-number rank, 26-27 are roads). `address` also needs a house number in the answer: rank 30
+# holds every point object (shops, stations, buildings), and a numberless one is not a house-level
+# claim, so it falls through to `unknown`, as Pelias's venues and Photon's points do.
+
+name      = "nominatim"
+lineage   = ["openstreetmap"]
+countries = []                       # worldwide; the instance holds what it was loaded with
+
+[geocode]
+results = "$"
+lat     = "lat"                      # strings in Nominatim's JSON; read as numbers
+lon     = "lon"
+label   = "display_name"
+housenumber = "address.house_number"
+raw     = ["address", "name", "addresstype", "place_rank", "category", "type"]
+levels  = [
+  { level = "address",  when = { addresstype = ["house", "building", "house_number"], "address.house_number" = "*" } },
+  { level = "address",  when = { place_rank = ">=30", "address.house_number" = "*" } },
+  { level = "street",   when = { addresstype = "road" } },
+  { level = "street",   when = { place_rank = "26..27" } },
+  { level = "locality", when = { addresstype = ["city", "town", "village", "hamlet", "suburb", "neighbourhood", "quarter"] } },
+  { level = "postcode", when = { addresstype = "postcode" } },
+  { level = "region",   when = { addresstype = ["state", "province", "region", "county"] } },
+  { level = "country",  when = { addresstype = "country" } },
+]
+level_default = "unknown"
+
+# Structured search: the parts are already separate, so Nominatim's parser need not guess.
+[geocode.fielded]
+url   = "{base}/search"
+query = { street = "{street}", city = "{city}", state = "{region}", postalcode = "{postcode}", country = "{country}", format = "jsonv2", addressdetails = "1", limit = "1" }
+headers = { Accept = "application/json" }
+
+[geocode.line]
+url   = "{base}/search"
+query = { q = "{line}", countrycodes = "{country_lower}", format = "jsonv2", addressdetails = "1", limit = "1" }
+headers = { Accept = "application/json" }
+
+[limits]
+concurrency = 8
+timeout_s   = 30

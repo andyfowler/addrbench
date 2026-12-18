@@ -1,0 +1,43 @@
+# USPTO trademark owners: the addresses of the owners of US trademark filings,
+# worldwide. The records are USPTO's trademark case files (the Trademark Daily XML, through
+# apc261130.zip), a work of the US government (17 U.S.C. 105), as Parquet on Hugging Face:
+# https://huggingface.co/datasets/illeatmyhat/uspto-trademarks (the card says licence "other";
+# the conversion adds no content of its own).
+#
+# The binary embeds this file. A snapshot is the repository at one commit, its files pinned one
+# by one; `addrbench fetch uspto` downloads them, or with `--from <dir>` checks a local copy
+# (laid out as data/owner/*.parquet and data/case_file/*.parquet) and records it in place.
+
+corpus = "uspto"
+title = "USPTO trademark owners"
+class = "open"
+licence = "public domain (US government work)"
+reference = "none"
+default = "2026-11-30"
+
+# How a row is read (src/corpus/uspto.rs):
+#   source_id = "<serial_no>-<own_type_cd>-<own_seq>" (an owner of a filing at one stage:
+#   applicant, owner at publication, registrant, later owner); name = own_name; street =
+#   own_addr_1 and own_addr_2, care-of lines, post office boxes and unit-only lines taken out
+#   (a unit line becomes the unit); city = own_addr_city; region = own_addr_state_cd (US, CA, AU
+#   only); postcode = own_addr_postal; country = own_addr_country_cd, or US when the state is a
+#   US state and the postcode a ZIP code (the code is sometimes the owner's nationality).
+# Left out, each counted: owners of filings made before 2000 (case_file.filing_dt) or with no
+# filing date, no current country (XP, DD, SU, YU, EM, WO ...), a military post office, only a
+# care-of address or a post office box, a street without letters or without a number, a phone
+# number or web address in the street, over 200 characters, and no city or postcode.
+# `records` counts the owner table's records; case_file has 26,961,389.
+
+[[snapshot]]
+id = "2026-11-30"
+copy = "illeatmyhat/uspto-trademarks on Hugging Face, commit 8ebca96 of 2026-12-02"
+url = "https://huggingface.co/datasets/illeatmyhat/uspto-trademarks/resolve/8ebca96fccb92622b2892676620a444ede336f57/{file}"
+records = 35937689
+files = [
+  { name = "data/owner/data_0.parquet", bytes = 395916262, sha256 = "d453feefcecbebcb319186f706bdbbdcba1d36c3ca3ad872055e30b50384ab34" },
+  { name = "data/owner/data_1.parquet", bytes = 289741835, sha256 = "4c701de5465bd25b6ed5dcf29d8224d200c2514e16ed8bfaef5b02ce6649d066" },
+  { name = "data/owner/data_2.parquet", bytes = 62321285, sha256 = "75fab2035655b85fd94ef7ae803be78a478ab262d1c7fefeac1464340ee5323e" },
+  { name = "data/case_file/data_0.parquet", bytes = 384322185, sha256 = "ee2ffda8b3e6d2ce9f428ea20ce2ad114afea2975c98829093c7158baf4b6d08" },
+  { name = "data/case_file/data_1.parquet", bytes = 50022923, sha256 = "6d42f2811f8512daccc84531ab62b0c4282a13534101d20c61f37262caada51e" },
+  { name = "data/case_file/data_2.parquet", bytes = 297178478, sha256 = "ac7635f94c7c716affb9d74d97bc69b99622ff40283539809454a690879f3572" },
+]

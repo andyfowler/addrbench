@@ -1,0 +1,24 @@
+[
+  {
+    "place_id": 4711,
+    "osm_type": "node",
+    "osm_id": 4711,
+    "lat": "44.9740",
+    "lon": "-93.2770",
+    "category": "railway",
+    "type": "station",
+    "place_rank": 30,
+    "addresstype": "railway",
+    "name": "Nicollet Mall Station",
+    "display_name": "Nicollet Mall Station, Nicollet Mall, Downtown West, Minneapolis, Hennepin County, Minnesota, 55402, United States",
+    "address": {
+      "railway": "Nicollet Mall Station",
+      "road": "Nicollet Mall",
+      "city": "Minneapolis",
+      "state": "Minnesota",
+      "postcode": "55402",
+      "country": "United States",
+      "country_code": "us"
+    }
+  }
+]

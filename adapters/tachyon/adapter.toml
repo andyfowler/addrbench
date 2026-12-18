@@ -1,0 +1,48 @@
+# Tachyon, self-hosted. https://github.com/marselnenaj/tachyon
+#
+# Photon's response format, served from one memory-mapped file per country (the prebuilt shards
+# are built weekly from GraphHopper's Photon export, so the data is OpenStreetMap by way of
+# Nominatim, the same lineage as Photon). Unlike Photon it has a structured endpoint, which
+# reads the house number out of the street field itself. `/api` has no country filter; the
+# server picks shards from the words of the query. A house carries no `name`, so the label is
+# empty for addresses.
+#
+#   tachyon serve --data <shards> --listen 127.0.0.1:<port>
+
+name      = "tachyon"
+lineage   = ["openstreetmap"]
+countries = []
+
+# House level needs a house number: Photon's `type = "house"` is any point object (a shop, a
+# station, a building), so a numberless one falls through to `unknown`, as Pelias's venues do.
+
+[geocode]
+results = "features"
+lat     = "geometry.coordinates[1]"
+lon     = "geometry.coordinates[0]"
+label   = "properties.name"
+housenumber = "properties.housenumber"
+raw     = ["properties", "properties.type", "properties.osm_key", "properties.osm_value", "properties.housenumber", "properties.countrycode"]
+levels  = [
+  { level = "address",  when = { "properties.housenumber" = "*" } },
+  { level = "street",   when = { "properties.type" = "street" } },
+  { level = "locality", when = { "properties.type" = ["locality", "city", "district", "county"] } },
+  { level = "postcode", when = { "properties.type" = "postcode" } },
+  { level = "region",   when = { "properties.type" = "state" } },
+  { level = "country",  when = { "properties.type" = "country" } },
+]
+level_default = "unknown"
+
+[geocode.fielded]
+url   = "{base}/structured"
+query = { street = "{street}", city = "{city}", state = "{region}", postcode = "{postcode}", countrycode = "{country}", limit = "1" }
+headers = { Accept = "application/json" }
+
+[geocode.line]
+url   = "{base}/api"
+query = { q = "{line}", limit = "1" }
+headers = { Accept = "application/json" }
+
+[limits]
+concurrency = 8
+timeout_s   = 30

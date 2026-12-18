@@ -1,0 +1,37 @@
+# U.S. Census Bureau geocoder, a remote public service. Its usual base:
+# base: https://geocoding.geo.census.gov
+# https://geocoding.geo.census.gov/geocoder/Geocoding_Services_API.html
+#
+# The one-address JSON endpoints, at a dated benchmark (not Public_AR_Current, which moves under
+# a rerun while the config hash stays the same). Coordinates are x = longitude, y = latitude.
+# Every Census point is interpolated along a TIGER address range, so even an exact match is
+# `interpolated`, never `address`. (The batch CSV endpoint also tells exact from
+# non-exact matches; the JSON endpoints do not, so every match here reads as interpolated.)
+# Remote: no speed run; requests are kept slow out of courtesy.
+
+name      = "census"
+hosting   = "remote"
+lineage   = ["census-tiger"]
+countries = ["US"]
+
+[geocode]
+results = "result.addressMatches"
+lat     = "coordinates.y"
+lon     = "coordinates.x"
+label   = "matchedAddress"
+housenumber_in_label = true
+raw     = ["addressComponents", "tigerLine.side", "tigerLine.tigerLineId"]
+level_default = "interpolated"
+
+[geocode.fielded]
+url   = "{base}/geocoder/locations/address"
+query = { street = "{street}", city = "{city}", state = "{region}", zip = "{postcode}", benchmark = "Public_AR_ACS2025", format = "json" }
+
+[geocode.line]
+url   = "{base}/geocoder/locations/onelineaddress"
+query = { address = "{line}", benchmark = "Public_AR_ACS2025", format = "json" }
+
+[limits]
+concurrency = 4
+rate        = 10
+timeout_s   = 60

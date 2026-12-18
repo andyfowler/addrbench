@@ -1,0 +1,15 @@
+{
+  "type": "FeatureCollection",
+  "features": [
+    {
+      "type": "Feature",
+      "geometry": {"type": "Point", "coordinates": [-93.2770, 44.9740]},
+      "properties": {
+        "osm_id": 4711, "osm_type": "N", "osm_key": "railway", "osm_value": "station",
+        "type": "house", "name": "Nicollet Mall Station",
+        "street": "Nicollet Mall", "city": "Minneapolis", "state": "Minnesota",
+        "postcode": "55402", "country": "United States", "countrycode": "US"
+      }
+    }
+  ]
+}

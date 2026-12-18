@@ -1,0 +1,46 @@
+# The `ppp` corpus: SBA Paycheck Protection Program borrowers' addresses.
+name      = "ppp"
+title     = "SBA Paycheck Protection Program"
+class     = "fetch-only"    # addrbench privacy policy
+licence   = "U.S. Government Works"  # SBA Open Data designation for PPP FOIA
+reference = "none"          # no reference point; the report gives agreement, not accuracy
+country   = "US"
+
+[source]
+url      = "https://data.sba.gov/sites/default/files/distribution/SBA-OCA-2022-07-001"
+page     = "https://data.sba.gov/dataset/ppp-foia"
+format   = "13 CSV files with a header row, Latin-1 (not UTF-8), CRLF"
+files    = [
+  "public_150k_plus_240930.csv",
+  "public_up_to_150k_1_240930.csv", "public_up_to_150k_2_240930.csv", "public_up_to_150k_3_240930.csv",
+  "public_up_to_150k_4_240930.csv", "public_up_to_150k_5_240930.csv", "public_up_to_150k_6_240930.csv",
+  "public_up_to_150k_7_240930.csv", "public_up_to_150k_8_240930.csv", "public_up_to_150k_9_240930.csv",
+  "public_up_to_150k_10_240930.csv", "public_up_to_150k_11_240930.csv", "public_up_to_150k_12_240930.csv",
+]
+size     = "about 5.4 GB in all"
+snapshot = "240930, fixed since October 2024"
+# sha256 of each file, and of the snapshot: sha256 of the files' lower-case hex sha256s
+# concatenated in file-name order. Recorded in downloads/ppp/240930/download.toml.
+sha256   = "of the 13 files' sha256s in name order"
+
+[selection]
+# One row per loan with a street line. Left out, each counted by reason: "no street", "po box",
+# "no city or postcode", "no loan number", "malformed record".
+# Fields: source_id = LoanNumber; street = BorrowerAddress, with a clear trailing unit
+# ("Ste 200", ", Suite 300", "# 12") split into `unit`; city = BorrowerCity; region =
+# BorrowerState, else ProjectState; postcode = BorrowerZip, else ProjectZip (nine digits written
+# 12345-6789); country "US". BorrowerName and the demographic columns are never read.
+rule = "every loan with a street line that is not a PO box, and a city or a ZIP"
+
+[terms]
+checked = "2026-12-17"
+# The dataset page lists all 13 files under SBA-OCA-2022-07-001.
+catalog = "https://catalog.data.gov/dataset/sba-paycheck-protection-program-ppp-loan"
+# See “Reproduction of SBA content” for the agency's acknowledgment request.
+policy = "https://www.sba.gov/about-sba/open-government/about-the-sba-gov-website/"
+note = "The SBA requests credit for reuse of its public domain government information. addrbench omits addresses from reports and exports because sole proprietors may work from home."
+
+[fixture]
+# Synthetic, in the SBA's 53 columns: invented loan numbers (91000000nn), borrowers and
+# addresses. 30 records, 24 rows.
+path = "fixture/"

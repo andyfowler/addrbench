@@ -1,0 +1,64 @@
+# All The Places: places scraped from brands' and agencies' own sites. CC0.
+# https://github.com/alltheplaces/alltheplaces
+#
+# Enough to rebuild any batch: the run (snapshot) and its sha256, plus the selection rule below.
+# The binary embeds this file, so a pinned run is checked against it wherever addrbench runs.
+
+corpus = "atp"
+title = "All The Places"
+class = "open"
+licence = "CC0-1.0"
+reference = "publisher"
+
+# Where runs are found. data.alltheplaces.xyz serves the same two files; its output_url points
+# here. Each run is one zip of one GeoJSON file per spider.
+latest = "https://alltheplaces-data.openaddresses.io/runs/latest.json"
+history = "https://alltheplaces-data.openaddresses.io/runs/history.json"
+run_url = "https://alltheplaces-data.openaddresses.io/runs/{run}/output.zip"
+
+# How a row is read from a feature (see src/corpus/atp.rs):
+#   street   = addr:street_address, else addr:housenumber + " " + addr:street (both needed)
+#   unit     = addr:unit
+#   city, region, postcode = addr:city, addr:state, addr:postcode
+#   country  = addr:country, upper case
+#   name     = name, else brand
+#   source   = @spider
+#   source_id = the feature's id
+#   reference = the Point geometry; a feature without one (or at exactly 0,0) is not sampled
+#
+# How a batch is drawn (src/sample.rs): rows are ordered by the first 8 bytes, big-endian, of
+# sha256("{seed}:{corpus}:{source_id}"); filters are country, named (name or brand), source;
+# then rows are taken in that order, at most floor(max_source_share * size) (at least 1) from
+# one source, until the batch is full.
+selection = "named places only, at most 1% of a batch from one source, seed 1"
+
+# Sources whose reference points the benchmark does not trust. `sample` keeps drawing their rows
+# (they still test answering and level), and `report` sets them aside from every figure measured
+# against the reference point; they still count for outcome, level and agreement. The list is
+# read when scoring, so batches drawn before an entry was added are re-reported under it.
+# Each entry: the source (the spider), why, and the date it was listed.
+[[untrusted]]
+# atp-1m (December run): 1,988 of 2,416 rows lie outside a box around Turkey and inside it once
+# swapped; the rest fall inside either way but are swapped too (Afyon stored as lat 30.54,
+# lon 38.75).
+source = "sok_tr"
+reason = "latitude and longitude swapped"
+listed = "2026-12-13"
+
+[[untrusted]]
+# atp-1m: 133 of 133 rows; geocoders answer within 25 km of the swapped point and 200 km or
+# more from the given one.
+source = "square_habitat_fr"
+reason = "latitude and longitude swapped"
+listed = "2026-12-13"
+
+# Runs whose sha256 has been recorded. A download of one of these must match.
+[[snapshot]]
+id = "2026-08-15-13-32-20"
+bytes = 2599015908
+sha256 = "d286e4172110e48489bba0fa2b8138f5be319e9e4a57aa826d4cb3bba2cc83d2"
+
+[[snapshot]]
+id = "2026-12-05-13-32-33"
+bytes = 3229951148
+sha256 = "afab4e17b73d5de0ad74d741aa469aebafdee6809c77a4f954a7cadbda0e3c59"

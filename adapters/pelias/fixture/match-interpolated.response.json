@@ -1,0 +1,26 @@
+{
+  "geocoding": {"version": "0.2", "query": {"text": "352 S 5th St, Minneapolis, MN 55415", "size": 1}},
+  "type": "FeatureCollection",
+  "features": [
+    {
+      "type": "Feature",
+      "geometry": {"type": "Point", "coordinates": [-93.265302, 44.977511]},
+      "properties": {
+        "id": "polyline:21633542",
+        "gid": "mixed:address:polyline:21633542",
+        "layer": "address",
+        "source": "mixed",
+        "name": "352 S 5th St",
+        "housenumber": "352",
+        "street": "S 5th St",
+        "confidence": 0.8,
+        "match_type": "interpolated",
+        "accuracy": "point",
+        "country_a": "USA",
+        "region_a": "MN",
+        "locality": "Minneapolis",
+        "label": "352 S 5th St, Minneapolis, MN, USA"
+      }
+    }
+  ]
+}

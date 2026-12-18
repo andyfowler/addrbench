@@ -1,0 +1,36 @@
+{
+  "displayName": "Pennsylvania Avenue Northwest, Washington, District of Columbia, United States",
+  "geoCoordinates": {
+    "lat": 38.898834,
+    "lon": -77.03786,
+    "boundingBox": {
+      "minLat": 38.897835,
+      "maxLat": 38.899834,
+      "minLon": -77.03886,
+      "maxLon": -77.03686
+    }
+  },
+  "addressDetails": {
+    "country": "United States",
+    "countryCode": "us",
+    "state": "District of Columbia",
+    "regionCodes": [
+      {
+        "adminLevel": 4,
+        "code": "US-DC"
+      }
+    ],
+    "city": "Washington",
+    "road": "Pennsylvania Avenue Northwest",
+    "regions": [
+      {
+        "countryCode": "us",
+        "countryName": "United States",
+        "adminCode": "DC",
+        "adminLevel": 4,
+        "localName": "District of Columbia",
+        "enName": "District of Columbia"
+      }
+    ]
+  }
+}

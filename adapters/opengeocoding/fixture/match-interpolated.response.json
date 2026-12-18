@@ -1,0 +1,41 @@
+{
+  "displayName": "4823, North Lincoln Avenue, Jefferson, Chicago, Cook County, Illinois, United States",
+  "geoCoordinates": {
+    "lat": 41.970554,
+    "lon": -87.6896,
+    "boundingBox": {
+      "minLat": 41.96855,
+      "maxLat": 41.972553,
+      "minLon": -87.6916,
+      "maxLon": -87.6876
+    }
+  },
+  "addressDetails": {
+    "country": "United States",
+    "countryCode": "us",
+    "state": "Illinois",
+    "county": "Cook County",
+    "regionCodes": [
+      {
+        "adminLevel": 4,
+        "code": "US-IL"
+      }
+    ],
+    "city": "Chicago",
+    "village": "Jefferson",
+    "road": "North Lincoln Avenue",
+    "houseNumber": "4823",
+    "postcode": "60625",
+    "regions": [
+      {
+        "countryCode": "us",
+        "countryName": "United States",
+        "adminCode": "IL",
+        "adminLevel": 4,
+        "localName": "Illinois",
+        "enName": "Illinois"
+      }
+    ]
+  },
+  "interpolated": true
+}

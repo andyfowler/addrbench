@@ -1,0 +1,9 @@
+{
+  "result": {
+    "input": {
+      "address": {"address": "1 Nowhere Rd, Nowhere, ZZ 00000"},
+      "benchmark": {"isDefault": false, "benchmarkDescription": "Public Address Ranges - ACS2025 Benchmark", "id": "2025", "benchmarkName": "Public_AR_ACS2025"}
+    },
+    "addressMatches": []
+  }
+}

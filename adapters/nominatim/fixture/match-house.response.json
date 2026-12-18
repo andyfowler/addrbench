@@ -1,0 +1,27 @@
+[
+  {
+    "place_id": 289031447,
+    "licence": "Data © OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
+    "osm_type": "node",
+    "osm_id": 2443189281,
+    "lat": "44.9774312",
+    "lon": "-93.2651413",
+    "category": "place",
+    "type": "house",
+    "place_rank": 30,
+    "importance": 9.99999999995449e-06,
+    "addresstype": "place",
+    "name": "",
+    "display_name": "350, South 5th Street, Downtown West, Minneapolis, Hennepin County, Minnesota, 55415, United States",
+    "address": {
+      "house_number": "350",
+      "road": "South 5th Street",
+      "city": "Minneapolis",
+      "state": "Minnesota",
+      "postcode": "55415",
+      "country": "United States",
+      "country_code": "us"
+    },
+    "boundingbox": ["44.9773812", "44.9774812", "-93.2651913", "-93.2650913"]
+  }
+]

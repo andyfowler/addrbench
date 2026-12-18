@@ -1,0 +1,14 @@
+{
+  "type": "FeatureCollection",
+  "features": [
+    {
+      "type": "Feature",
+      "geometry": {"type": "Point", "coordinates": [-93.268342, 44.978615]},
+      "properties": {
+        "osm_id": 25362791, "osm_type": "W", "osm_key": "highway", "osm_value": "secondary",
+        "type": "street", "name": "South 5th Street", "city": "Minneapolis", "state": "Minnesota",
+        "postcode": "55402", "country": "United States", "countrycode": "US"
+      }
+    }
+  ]
+}

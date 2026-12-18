@@ -1,0 +1,44 @@
+# Pelias, self-hosted. https://github.com/pelias/documentation
+#
+# `layer` says what kind of thing matched, `match_type` how. An address Pelias interpolated
+# from a range is a weaker claim than one it holds, so it maps to `interpolated`. A venue counts
+# as house level only when it carries a house number. `match_type = "exact"` describes string
+# matching, not position, and promotes nothing.
+
+name      = "pelias"
+lineage   = ["openstreetmap", "openaddresses", "whosonfirst", "geonames"]
+countries = []
+key_env   = "ADDRBENCH_PELIAS_KEY"   # optional: hosted Pelias services take an api_key
+
+[geocode]
+results = "features"
+lat     = "geometry.coordinates[1]"  # GeoJSON order is [lon, lat]
+lon     = "geometry.coordinates[0]"
+label   = "properties.label"
+housenumber = "properties.housenumber"
+raw     = ["properties", "properties.layer", "properties.match_type", "properties.accuracy", "properties.confidence", "properties.source"]
+levels  = [
+  { level = "interpolated", when = { "properties.layer" = "address", "properties.match_type" = "interpolated" } },
+  { level = "address",      when = { "properties.layer" = "address" } },
+  { level = "address",      when = { "properties.layer" = "venue", "properties.housenumber" = "*" } },
+  { level = "street",       when = { "properties.layer" = "street" } },
+  { level = "locality",     when = { "properties.layer" = ["locality", "localadmin", "borough", "neighbourhood"] } },
+  { level = "postcode",     when = { "properties.layer" = "postalcode" } },
+  { level = "region",       when = { "properties.layer" = ["region", "county", "macroregion"] } },
+  { level = "country",      when = { "properties.layer" = "country" } },
+]
+level_default = "unknown"
+
+[geocode.fielded]
+url   = "{base}/v1/search/structured"
+query = { address = "{street}", locality = "{city}", region = "{region}", postalcode = "{postcode}", country = "{country}", size = "1", api_key = "{key}" }
+headers = { Accept = "application/json" }
+
+[geocode.line]
+url   = "{base}/v1/search"
+query = { text = "{line}", "boundary.country" = "{country}", size = "1", api_key = "{key}" }
+headers = { Accept = "application/json" }
+
+[limits]
+concurrency = 8
+timeout_s   = 30

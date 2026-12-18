@@ -1,0 +1,55 @@
+# Photon (Komoot), self-hosted. https://github.com/komoot/photon
+#
+# Photon 1.x: free text on /api, the fielded form on /structured (Photon 1.0 and later), and a
+# `countrycode` filter on both (sent in the one-line forms only with --country-hint). Photon is
+# built from a Nominatim database, so it shares Nominatim's lineage: the two agreeing is one
+# dataset agreeing with itself. Photon gives no one-line label; `name` is read when present.
+
+name      = "photon"
+lineage   = ["openstreetmap"]
+countries = []
+
+# House level needs a house number: Photon's `type = "house"` is any point object (a shop, a
+# station, a building), so a numberless one falls through to `unknown`, as Pelias's venues do.
+
+[geocode]
+results = "features"
+lat     = "geometry.coordinates[1]"
+lon     = "geometry.coordinates[0]"
+label   = "properties.name"
+housenumber = "properties.housenumber"
+raw     = ["properties", "properties.type", "properties.osm_key", "properties.osm_value", "properties.housenumber"]
+levels  = [
+  { level = "address",  when = { "properties.housenumber" = "*" } },
+  { level = "street",   when = { "properties.type" = "street" } },
+  { level = "locality", when = { "properties.type" = ["locality", "city", "district", "county"] } },
+  { level = "postcode", when = { "properties.type" = "postcode" } },
+  { level = "region",   when = { "properties.type" = "state" } },
+  { level = "country",  when = { "properties.type" = "country" } },
+]
+level_default = "unknown"
+
+# Structured search matches `street` against street names only: a house number inside it leaves
+# just the street, so the number goes in `housenumber`, split from the street by addrbench.
+# Two upstream bugs in Photon 1.3.0's /structured, both left as any caller would meet them:
+# - HTTP 400 ("all shards failed") to a `housenumber` holding a space, a hyphen or a slash
+#   ("12 B", "12-14", "42/A"): recorded as its errors. komoot/photon #1148, fixed by #1156
+#   (merged 2026-11-14, in no release yet; the fix changes the index, so it needs a re-import).
+# - `postcode` is compared as written, unanalysed: a hyphenated one (US ZIP+4, BR, PL, PT, JP)
+#   or one spaced unlike OSM's ("K1R5A2") finds nothing, silently. On the 100k batches no
+#   fielded row with a hyphenated postcode matched (ppp: 77,581 rows; uls: 16,219), against
+#   98% of the others. #1120 would have fixed it; it was closed unmerged.
+# /api takes the same addresses.
+[geocode.fielded]
+url   = "{base}/structured"
+query = { street = "{street_name}", housenumber = "{housenumber}", city = "{city}", state = "{region}", postcode = "{postcode}", countrycode = "{country}", limit = "1" }
+headers = { Accept = "application/json" }
+
+[geocode.line]
+url   = "{base}/api"
+query = { q = "{line}", countrycode = "{country}", limit = "1" }
+headers = { Accept = "application/json" }
+
+[limits]
+concurrency = 8
+timeout_s   = 30

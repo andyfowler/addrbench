@@ -1,0 +1,145 @@
+# Foursquare Open Source Places (FSQ OS Places): places of interest worldwide, Apache-2.0.
+# https://opensource.foursquare.com/os-places/
+#
+# The binary embeds this file. A snapshot is a release (`dt`) whose files are pinned one by one,
+# bytes and sha256; `addrbench fetch fsq` downloads them, or with `--from <dir>` checks a local
+# copy against the pins and records it in place (symlinks), so the 17 GB set is never copied.
+# Moving to another release, from any location, is one more [[snapshot]] entry (and `default`).
+
+corpus = "fsq"
+title = "Foursquare Open Source Places"
+class = "open"
+licence = "Apache-2.0"
+# LICENSE.txt and NOTICE.txt beside this file are Foursquare's own, from
+# https://fsq-os-places-us-east-1.s3.amazonaws.com/{LICENSE.txt,NOTICE.txt}. Apache-2.0 asks
+# that both go with the data and that changes are noted: `sample` writes them into the batch
+# directory and `export` into the exported batch, with a line saying the rows were filtered and
+# sampled.
+reference = "publisher"
+default = "2025-02-06"
+
+# How a row is read (src/corpus/fsq.rs):
+#   source_id = fsq_place_id; source = "<country>/<locality, folded>" (the per-source cap is a
+#   per-city cap); name = name; street = address (one line as entered; no unit field);
+#   city = locality; region = region; postcode = postcode; country = country;
+#   reference = latitude, longitude.
+# Left out, each counted: a closed place (date_closed set), a second copy of an id, no street,
+# a placeholder street, a PO box, no country, no city or postcode, a street without letters,
+# that is the city or the postcode, that holds a phone number, a web address or a care-of, that
+# is over 200 characters, or that has no digit, and a point shared by 50 or more places.
+
+# Release 2025-02-06, our slim copy (the first entry for an id is the one downloaded): the
+# same 103,555,433 records in the same order as Fused's copy below, with the 17 columns a
+# benchmark can use (Foursquare's address, point, dates and category columns) and without
+# geometry, bbox, placemaker_url and the contact columns; zstd, 8 files, 4.6 GB instead of
+# 16.9 GB. Batches drawn from either copy are the same byte for byte. The repository carries
+# Foursquare's LICENSE.txt and NOTICE.txt and says what was changed (Apache-2.0, section 4).
+[[snapshot]]
+id = "2025-02-06"
+copy = "Contrail Labs on Hugging Face, re-encoded from Fused's copy below"
+url = "https://huggingface.co/datasets/contrail-labs/os-places-slim/resolve/main/2025-02-06/{file}"
+records = 103555433
+files = [
+  { name = "places/part-000.parquet", bytes = 631443784, sha256 = "5bb66fcaf1223c854527d0ad226d16f770cd726c1799b13de96638e77beee794" },
+  { name = "places/part-001.parquet", bytes = 487718399, sha256 = "44f27fb838fc0e06ea684b943ff74af5c89ed82309b3121ac851978216e1ea0b" },
+  { name = "places/part-002.parquet", bytes = 562317472, sha256 = "dc874c30e930ebd277887d61b118b4bc4b26e472ad63283ebb2072f99dc6ceca" },
+  { name = "places/part-003.parquet", bytes = 621963381, sha256 = "dcc4872912defaa1a57c8d605adaa7d884bdc087509d5dececac9903c62c5b41" },
+  { name = "places/part-004.parquet", bytes = 544897658, sha256 = "e2ad66daddc2295cc2af572453c38e7acd65cd286093d208a86ff5e3549972e6" },
+  { name = "places/part-005.parquet", bytes = 572199966, sha256 = "6d689542c4cad20b596e02f2212d21881d46900f98574d2773a2e93bec334003" },
+  { name = "places/part-006.parquet", bytes = 602586807, sha256 = "f23e1356b613190ee19691d3360b824a2c8cfd6156a1792116bbea35bbe55106" },
+  { name = "places/part-007.parquet", bytes = 550598201, sha256 = "72c635ebb7ff82e64739e5e2f685abaef8df95837f751739a25cb9f3af282168" },
+]
+
+# Release 2025-02-06, from a third-party mirror: Fused re-partitioned Foursquare's release
+# spatially into 81 GeoParquet files and added `geometry` and `bbox` columns; the other columns
+# are Foursquare's. Foursquare's own copies of this release are gone (its S3 bucket now holds
+# only LICENSE.txt and NOTICE.txt); newer releases need an account and accepting terms. The
+# mirror also has `_metadata` and `_sample` beside the data files: not pinned, not read.
+[[snapshot]]
+id = "2025-02-06"
+copy = "Fused (fused.io) on Source Cooperative, https://source.coop/fused/fsq-os-places"
+url = "https://data.source.coop/fused/fsq-os-places/2025-02-06/{file}"
+records = 103555433
+files = [
+  { name = "places/0.parquet", bytes = 17291304, sha256 = "80f168539e639467f97344701c4db6d51f30d7b3508faeb534b36a88af99ccb3" },
+  { name = "places/1.parquet", bytes = 191972963, sha256 = "4293f0ffefd4ebd80559e3afef68cf0db045f55c572d1413a1e41aea6da94691" },
+  { name = "places/2.parquet", bytes = 445947505, sha256 = "31606de1d2df7cab5d410f40ae691b413db03edf52b65aee9ea1acd7c18ad872" },
+  { name = "places/3.parquet", bytes = 303807466, sha256 = "d8ea3c72cec0b59dba66556d5b038539ebabdb6b3074b79d4a063c1377390463" },
+  { name = "places/4.parquet", bytes = 339216932, sha256 = "65a4732b34fb1584eae30d681552d9b4f3097399514dc1111b88658dd1e7974d" },
+  { name = "places/5.parquet", bytes = 428841723, sha256 = "ee2b3ed66b46bcaec125813b39c8c21802d2c3b26c148e112d890000e8990bab" },
+  { name = "places/6.parquet", bytes = 315366404, sha256 = "761c3bbc164414e1bbd61aa1c114846b310f8ea66c21c955fa005adbf2a706a4" },
+  { name = "places/7.parquet", bytes = 350338860, sha256 = "3899ccc0a45cdd3c2074e5a58c8860dc1f7c6eff01b064c4b33f7ee9044ddcd9" },
+  { name = "places/8.parquet", bytes = 268411989, sha256 = "6b05f3baeda27ca6891b36eee81b935fe5790eedb1a7eda62a28a3e5b7d86a68" },
+  { name = "places/9.parquet", bytes = 113982520, sha256 = "0373edcbe6ce0c018bbbd2d328c121e8772ed3c3b5787bf8268ebecf6ebdf751" },
+  { name = "places/10.parquet", bytes = 150517612, sha256 = "51e5fbd1adf6ae9ae1bd93a2b4a9899c3a9c334939d31bcaa38c55c49b63534f" },
+  { name = "places/11.parquet", bytes = 221027388, sha256 = "04f00a5fadf9eeb800542432aa9ab650ae41828cb2e19ad2d313309d9a15cf62" },
+  { name = "places/12.parquet", bytes = 126271230, sha256 = "0c71d96fd4fefed75f61e8bf464af8fb942ca89d9bb1c6f6814ec73cb8e542b9" },
+  { name = "places/13.parquet", bytes = 291061191, sha256 = "619887bbbe759749633551ad080d4d13e820b31ca9b9e1b6e3240fdf4c3689eb" },
+  { name = "places/14.parquet", bytes = 234881778, sha256 = "2527e6c01e64e81b5800881fb47716f92c6d4a06fa3b4f1dc2a2e87b11d9a8c8" },
+  { name = "places/15.parquet", bytes = 317387476, sha256 = "c2c83e9e336c7182d92e692158c618e0bc2048396161dbd739c3df443ebac31e" },
+  { name = "places/16.parquet", bytes = 174798898, sha256 = "a37f464d879708c9a961487bae6e0bacc6d954c45266ed5a45050449adf3dc64" },
+  { name = "places/17.parquet", bytes = 311694247, sha256 = "183d68dc4802ecab0334cffd12db572814cb5b9475c97f80aac9fd158e33ab8b" },
+  { name = "places/18.parquet", bytes = 373663436, sha256 = "36dad9282bd2b57a4db786382584301f139cd252050e0951140e44f765ed47b4" },
+  { name = "places/19.parquet", bytes = 173250438, sha256 = "d528511b7eba01887f68adea88a9b077e93af2ae613b28cc7fc942cb12418a59" },
+  { name = "places/20.parquet", bytes = 306954217, sha256 = "a2e52e0351f48c38fd7aae708c70281f9140b844df1c4274df8dd489ddf838e2" },
+  { name = "places/21.parquet", bytes = 119750331, sha256 = "f557bc93596bc56183d7c4987349b091bb8816d6b28660d6656bde6c3435fde4" },
+  { name = "places/22.parquet", bytes = 141358253, sha256 = "a625e025ec948133b33aed68e7f2eac6e38811fe10b0ef01b5b8d5a8c868af1c" },
+  { name = "places/23.parquet", bytes = 209207818, sha256 = "3752258b785035e8ffba01bcd44d748b11350287191981b3303a6b449050d3e5" },
+  { name = "places/24.parquet", bytes = 408671303, sha256 = "49d203456b83ec8c16bce601bf07d9e84e9bd686b6cf0a6dac9d9d9d2e2737f4" },
+  { name = "places/25.parquet", bytes = 96077113, sha256 = "34168e90937afae7a4c7f36ac188b3220f6f5ea6bce5bccaee34b1073c6ea2bf" },
+  { name = "places/26.parquet", bytes = 172581578, sha256 = "2aab90f072e567f2cf35a020fb59e95ad6fab31275b3c4171af9aba4e029232f" },
+  { name = "places/27.parquet", bytes = 308620198, sha256 = "b1163e64ff091e7c2bb6bf97724f6828098dbebb64899b80bb0deca333c3e41d" },
+  { name = "places/28.parquet", bytes = 132342434, sha256 = "45353d6b1e99edaf7f7594f777b6d3d1caa9832f797f7a496085a512d770d533" },
+  { name = "places/29.parquet", bytes = 328234829, sha256 = "213faca2be4fcb10e63a1ad2115b78aeeff3cb80bcb29e9a19c163cad0396a8a" },
+  { name = "places/30.parquet", bytes = 348520944, sha256 = "568d41ae983825cf0fab33943f210ff53302aac0a7e83f7507b2cf0b5b884a82" },
+  { name = "places/31.parquet", bytes = 321056047, sha256 = "1fd74bd5e4f57f7ca71d9288b773774c825301a641e5a5d5eb804cc0c904dbf9" },
+  { name = "places/32.parquet", bytes = 223004375, sha256 = "3411b6a48a688c665a4f66b84232712d714aed86537f89abf28268a4697ca6c7" },
+  { name = "places/33.parquet", bytes = 81869112, sha256 = "f495892335a3095437584558f951be75ca1ac4c52829bd457362a840d8fad2db" },
+  { name = "places/34.parquet", bytes = 310764500, sha256 = "e299508161bdde576784da8903fc6c85ea8ab8e440a0edd6c33a0782bd900916" },
+  { name = "places/35.parquet", bytes = 175866187, sha256 = "8596c19c1b7a30c4bc7e3c50346d82bafd426c28292fc8fe2deedf6da4f35425" },
+  { name = "places/36.parquet", bytes = 93647608, sha256 = "eda4856a7a8dbb5fde4ef48be18dfa3a859c18cb275df974c72e3eeee158dbf4" },
+  { name = "places/37.parquet", bytes = 145697869, sha256 = "5ec05b81c4fbc8d09f49753a1d87e7a895ee22ffb4bdcc9caa930c1ff3172e59" },
+  { name = "places/38.parquet", bytes = 225558524, sha256 = "ec5ee50a78ee3a58207e9a197ca8e906eaaccef2fb032c04f1e8e91ae3896ea6" },
+  { name = "places/39.parquet", bytes = 178773436, sha256 = "a548eb2a2d97a6785d552ea8e33853de8b3016253c5fc1aaf9bba3f95c18a689" },
+  { name = "places/40.parquet", bytes = 102764491, sha256 = "757c37b0439fc8ad6cf65f671b8defc3caf217360e852c86e79b05543a734d2a" },
+  { name = "places/41.parquet", bytes = 454892416, sha256 = "1ff1ab8bfc9725e4bfeddf51b59122c000e41ea0fece3e42db250056b319650c" },
+  { name = "places/42.parquet", bytes = 437967353, sha256 = "909993f05b68f9681d1d0544dddf8990befd005c07c76bea52d21609e5b9b130" },
+  { name = "places/43.parquet", bytes = 289981563, sha256 = "d6cc50c32b125d5f65f941e9e438969f2bc11596d1f6c1cfd5804a78fefb97d4" },
+  { name = "places/44.parquet", bytes = 212153204, sha256 = "9f83f81669762ca247a476e52cb4e706e348da98b624fa0170ec1fcaa72939a1" },
+  { name = "places/45.parquet", bytes = 173549816, sha256 = "5f78ef3dc85dc17c01a093fd62c34ab243754948c2e561cc6bd3ea2c7f720afb" },
+  { name = "places/46.parquet", bytes = 206101900, sha256 = "7ea19f8ff48e2536e23b9652c5856a2778cf247bcc35e40dacd44507207180db" },
+  { name = "places/47.parquet", bytes = 348616246, sha256 = "48e2f63709c23b3859cf80f4da98a4e93206a705b6d93c69a914f0d683fdad0a" },
+  { name = "places/48.parquet", bytes = 188411765, sha256 = "7dd2c9d3a2d17047020117eba6af956c37d2bb842c1e135b4315e406fe5ecd22" },
+  { name = "places/49.parquet", bytes = 188663584, sha256 = "41df6a52dc9c8e587b7903aaf8fe48f0e428e45dca8eb9742d77e3a585438e9f" },
+  { name = "places/50.parquet", bytes = 128238834, sha256 = "c6e9b03c56195971ec720bda2a78df51c887529e60c65dc8dcc669afc278ba67" },
+  { name = "places/51.parquet", bytes = 100938025, sha256 = "b11008cebc9de55be78d64d6d6155626a36270c2fc20aa1a594a35b0db04f375" },
+  { name = "places/52.parquet", bytes = 116453068, sha256 = "077b296e14e1c8f7b5819c0d7ff3a981e90ca4f74422ac1279d3579253bf08a6" },
+  { name = "places/53.parquet", bytes = 197197846, sha256 = "38d2d7be44be1972708e75935645974dbd9c2edf1d2f8dc245b87eaff5d63c82" },
+  { name = "places/54.parquet", bytes = 151521905, sha256 = "a6832901775f75a777d73acc62ca1bc6242cd9ed858fc5b0accfa51ee97e3432" },
+  { name = "places/55.parquet", bytes = 178042183, sha256 = "1169daa4ed968d95a1d9c9b05b85fd161b51ef9afa632328a08e28b8ec6bca91" },
+  { name = "places/56.parquet", bytes = 36855878, sha256 = "d2168cc4d30ddf6100ab149b859fdeea49ad048b77e372ff2814970850f5115f" },
+  { name = "places/57.parquet", bytes = 336758126, sha256 = "53105e70d22f79d53e01881451519c1a7f666568bb432bde8c85108db88e7fba" },
+  { name = "places/58.parquet", bytes = 124566536, sha256 = "da90b7aabccd17fc0612b6b0113d86870891e38e25a1b1f29bde9bcb1978d136" },
+  { name = "places/59.parquet", bytes = 16248376, sha256 = "d0181b09efb7828f2716d57fce118c0057ebd8c5cda1ed02fc0c36b2e07ba852" },
+  { name = "places/60.parquet", bytes = 64238840, sha256 = "7b88a03e7f8cec4d388876870d80e71cdd944a632340617354a3ecc4fce291b4" },
+  { name = "places/61.parquet", bytes = 34127589, sha256 = "6c07e55a2cac18e072108b58089f9a86754d4d8115bcb2f3dd23cd36faf2d35d" },
+  { name = "places/62.parquet", bytes = 195876502, sha256 = "788b158f691a716268190c896e8dc6355d177716063e34debeff7e35d6589249" },
+  { name = "places/63.parquet", bytes = 79947696, sha256 = "dfc3868bc6809ce3e4f0c71b0fa730ae7214fc77c34bd859a735f51daeed5503" },
+  { name = "places/64.parquet", bytes = 129210574, sha256 = "1580e3427bbf10284d4e5fb5cb8b07d6209b82eb3e445cf25d68d0cde45618d0" },
+  { name = "places/65.parquet", bytes = 202822863, sha256 = "8d9794d4cfc6a42918621561c8fea39302d1b74e27699ec972a14d864a313fc6" },
+  { name = "places/66.parquet", bytes = 33618163, sha256 = "6f84e85c11008aa6eb31bde8fcf2dbd4d4b94eaaf58e0b3c455bc3bec35f7351" },
+  { name = "places/67.parquet", bytes = 363455404, sha256 = "ff0cfe676d23b6fdf10d1b602ffbcabdad2fe7dfc7e79fcbab6ff54e34878ae3" },
+  { name = "places/68.parquet", bytes = 22051881, sha256 = "5a536f5fe4f8b3c9a3a034dd3c9af8cee491279f772ae5ca851e7e920b919f41" },
+  { name = "places/69.parquet", bytes = 260900897, sha256 = "bd3364af08ed1e261c5abee6550134e570f24a42dcbca2152b8ee816ad80b67d" },
+  { name = "places/70.parquet", bytes = 13162416, sha256 = "799232b84ded75cddeb20fe080aae7fe25ca2ddfa6446d59de425a144382d88b" },
+  { name = "places/71.parquet", bytes = 83740868, sha256 = "5d20b64bd8271e89867e75a9fa726eedd1844cd65bf66b58088fe24200b81767" },
+  { name = "places/72.parquet", bytes = 82762039, sha256 = "3ee7d1962722ae102b1d6dd22d95a3c6fdbdfe45980c86d46c95dfcf923040c9" },
+  { name = "places/73.parquet", bytes = 223389850, sha256 = "b4d9c36333ebe4f2c3e9d1070c371669cf97228ef02d05e31c02565479a73dc9" },
+  { name = "places/74.parquet", bytes = 10143904, sha256 = "5162de8397ff09a59ef9d7e62d4794dbce81f4be6fa4765fc9f128d73595aad2" },
+  { name = "places/75.parquet", bytes = 331609249, sha256 = "44fee99ecce0ea1e0ce0769073a96fc283dda77f08b885dec791e5ad2fa70e34" },
+  { name = "places/76.parquet", bytes = 442073697, sha256 = "af4c16db2f14243b165e7586305b36bff10ccbb009bba547d77a8756c2d8cf66" },
+  { name = "places/77.parquet", bytes = 325325906, sha256 = "d308aea7b5ce6b16d274ffb81ba9c944a7323960c09798de67a7bfe4766d5025" },
+  { name = "places/78.parquet", bytes = 27158732, sha256 = "8216e89cafbcfffb14586dd1c7cac89b114d28dc0fca115699e94fce82401e35" },
+  { name = "places/79.parquet", bytes = 273014562, sha256 = "d16bba1d2beef99ffabaa03f7e52b621e9985eec42099abf998c2fadb9557ade" },
+  { name = "places/80.parquet", bytes = 169558482, sha256 = "15f875899075ba7ce6f0a32a5f14583c9535849e5d0b856276a5e77fba0d73d9" },
+]

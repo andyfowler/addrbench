@@ -1,0 +1,47 @@
+# OpenGeocoding, self-hosted. https://github.com/Mokto/opengeocoding
+#
+# A Connect RPC service (port 11121 by default). This adapter uses Connect's JSON form: a POST of
+# the request message as JSON to /opengeocoding.OpenGeocoding/SearchAddress. The answer is a single
+# FullAddress object, not a list, and nothing found is the empty message `{}`. There is no
+# structured form and no country parameter, so --country-hint changes nothing.
+
+name      = "opengeocoding"
+countries = []
+
+# There is no type field. Levels follow OpenGeocoding's own evaluator (src/bin/evaluate): a house
+# number makes it an address, then a road a street. `interpolated` (US only: placed along a TIGER
+# address range) comes first. `goodMatch` is kept in raw but does not set the level: it is never
+# set on interpolated answers. A postcode answer is not told apart from a city one (the evaluator
+# checks whether the label starts with the postcode, which a rule cannot), so both read as locality.
+
+[geocode]
+results     = "$"
+lat         = "geoCoordinates.lat"
+lon         = "geoCoordinates.lon"
+label       = "displayName"
+housenumber = "addressDetails.houseNumber"
+country     = "addressDetails.countryCode"
+raw         = ["addressDetails", "goodMatch", "interpolated", "addressDetails.countryCode", "addressDetails.road", "addressDetails.postcode"]
+levels = [
+  { level = "interpolated", when = { interpolated = true } },
+  { level = "address",      when = { "addressDetails.houseNumber" = "*" } },
+  { level = "street",       when = { "addressDetails.road" = "*" } },
+  { level = "locality",     when = { "addressDetails.city" = "*" } },
+  { level = "locality",     when = { "addressDetails.town" = "*" } },
+  { level = "locality",     when = { "addressDetails.village" = "*" } },
+  { level = "locality",     when = { "addressDetails.municipality" = "*" } },
+  { level = "locality",     when = { "addressDetails.postcode" = "*" } },
+  { level = "region",       when = { "addressDetails.state" = "*" } },
+  { level = "country",      when = { "addressDetails.countryCode" = "*" } },
+]
+level_default = "unknown"
+
+[geocode.line]
+method  = "POST"
+url     = "{base}/opengeocoding.OpenGeocoding/SearchAddress"
+headers = { Content-Type = "application/json", Connect-Protocol-Version = "1" }
+body    = '{"addressString": "{line}"}'
+
+[limits]
+concurrency = 8
+timeout_s   = 30

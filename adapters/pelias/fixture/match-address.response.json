@@ -1,0 +1,39 @@
+{
+  "geocoding": {
+    "version": "0.2",
+    "attribution": "http://localhost:4000/attribution",
+    "query": {"address": "350 S 5th St", "locality": "Minneapolis", "region": "MN", "postalcode": "55415", "size": 1},
+    "engine": {"name": "Pelias", "author": "Mapzen", "version": "1.0"},
+    "timestamp": 1765400000000
+  },
+  "type": "FeatureCollection",
+  "features": [
+    {
+      "type": "Feature",
+      "geometry": {"type": "Point", "coordinates": [-93.265121, 44.977402]},
+      "properties": {
+        "id": "us/mn/statewide:a1b2c3d4e5f6",
+        "gid": "openaddresses:address:us/mn/statewide:a1b2c3d4e5f6",
+        "layer": "address",
+        "source": "openaddresses",
+        "source_id": "us/mn/statewide:a1b2c3d4e5f6",
+        "name": "350 S 5th St",
+        "housenumber": "350",
+        "street": "S 5th St",
+        "postalcode": "55415",
+        "confidence": 1,
+        "match_type": "exact",
+        "accuracy": "point",
+        "country": "United States",
+        "country_gid": "whosonfirst:country:85633793",
+        "country_a": "USA",
+        "region": "Minnesota",
+        "region_a": "MN",
+        "county": "Hennepin County",
+        "locality": "Minneapolis",
+        "label": "350 S 5th St, Minneapolis, MN, USA"
+      }
+    }
+  ],
+  "bbox": [-93.265121, 44.977402, -93.265121, 44.977402]
+}

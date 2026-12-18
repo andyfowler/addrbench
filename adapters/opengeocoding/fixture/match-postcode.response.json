@@ -1,0 +1,37 @@
+{
+  "displayName": "78750, Austin, Travis County, Texas, United States",
+  "geoCoordinates": {
+    "lat": 30.431625,
+    "lon": -97.80221,
+    "boundingBox": {
+      "minLat": 30.421625,
+      "maxLat": 30.441626,
+      "minLon": -97.81221,
+      "maxLon": -97.792206
+    }
+  },
+  "addressDetails": {
+    "country": "United States",
+    "countryCode": "us",
+    "state": "Texas",
+    "county": "Travis County",
+    "regionCodes": [
+      {
+        "adminLevel": 4,
+        "code": "US-TX"
+      }
+    ],
+    "city": "Austin",
+    "postcode": "78750",
+    "regions": [
+      {
+        "countryCode": "us",
+        "countryName": "United States",
+        "adminCode": "TX",
+        "adminLevel": 4,
+        "localName": "Texas",
+        "enName": "Texas"
+      }
+    ]
+  }
+}

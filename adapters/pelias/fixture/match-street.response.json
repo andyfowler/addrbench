@@ -1,0 +1,25 @@
+{
+  "geocoding": {"version": "0.2", "query": {"text": "100350 S 5th St, Minneapolis, MN 55415", "size": 1}},
+  "type": "FeatureCollection",
+  "features": [
+    {
+      "type": "Feature",
+      "geometry": {"type": "Point", "coordinates": [-93.268342, 44.978615]},
+      "properties": {
+        "id": "polyline:21633542",
+        "gid": "openstreetmap:street:polyline:21633542",
+        "layer": "street",
+        "source": "openstreetmap",
+        "name": "S 5th St",
+        "street": "S 5th St",
+        "confidence": 0.6,
+        "match_type": "fallback",
+        "accuracy": "centroid",
+        "country_a": "USA",
+        "region_a": "MN",
+        "locality": "Minneapolis",
+        "label": "S 5th St, Minneapolis, MN, USA"
+      }
+    }
+  ]
+}

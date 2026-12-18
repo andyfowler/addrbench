@@ -1,0 +1,40 @@
+# The `uls` corpus: FCC amateur radio licensees' mailing addresses.
+name      = "uls"
+title     = "FCC amateur radio licensees (ULS)"
+class     = "fetch-only"    # addrbench privacy policy
+licence   = "Public Domain U.S. Government"  # FCC Open Data designation for ULS
+reference = "none"          # no reference point; the report gives agreement, not accuracy
+country   = "US"
+
+[source]
+url      = "https://data.fcc.gov/download/pub/uls/complete/l_amat.zip"
+page     = "https://opendata.fcc.gov/Wireless/FCC-Universal-Licensing-System-ULS-/x28i-i4z4"
+format   = "zip of pipe-delimited .dat files, no header, no quoting, CRLF; EN.dat (30 fields) and HD.dat (59 fields) are read"
+size     = "about 193 MB"
+# Replaced weekly at the same URL; old weeks are gone. The snapshot id is the archive's own date
+# (the "File Creation Date" line of its `counts` entry), YYYY-MM-DD, or the date fetched if it
+# carries none. A later `fetch` reuses a local copy when the server's Last-Modified matches.
+snapshot = "the archive's own date, YYYY-MM-DD; only the current week can be downloaded"
+sha256   = "of l_amat.zip, recorded in downloads/uls/<snapshot>/download.toml"
+
+[selection]
+# One row per EN.dat record (entity type L) whose licence is active in HD.dat (status A).
+# Left out, each counted by reason: "inactive licence" (status E, C or T), "no licence header",
+# "po box" (no street line, or a street line that is a PO box), "no street",
+# "no city or postcode". The record counts are checked against the archive's `counts` entry.
+# Fields: source_id = unique system identifier (EN field 2); street = field 16, with a clear
+# trailing unit ("APT 4B", "STE 170", "# 12") split into `unit`; city 17; region 18; postcode 19
+# (nine digits written 12345-6789); country "US". Name, phone, fax and email are never read.
+rule = "EN entity type L, HD status A, a street line that is not a PO box, and a city or a ZIP"
+
+[terms]
+checked = "2026-12-17"
+catalog = "https://catalog.data.gov/dataset/fcc-universal-licensing-system-uls"
+# Table 1 of FCC DA 99-2205 identifies l_amat.zip as the complete amateur licence file.
+notice = "https://wireless.fcc.gov/uls/releases/da992205.pdf"
+note = "The FCC designates ULS data as public domain in the United States. addrbench omits addresses from reports and exports because licensees may receive mail at home."
+
+[fixture]
+# Synthetic, in the FCC's layout: invented ZZ9 call signs (not a US allocation), names and
+# addresses. 32 EN records, 31 HD records, 20 rows.
+path = "fixture/"

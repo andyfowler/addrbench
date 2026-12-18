@@ -1,0 +1,5 @@
+{
+  "geocoding": {"version": "0.2", "query": {"text": "1 Nowhere Rd, Nowhere, ZZ", "size": 1}, "warnings": ["performance optimization: excluding 'address' layer"]},
+  "type": "FeatureCollection",
+  "features": []
+}

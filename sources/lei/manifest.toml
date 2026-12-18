@@ -1,0 +1,43 @@
+# GLEIF LEI Golden Copy, level 1 (LEI-CDF 3.1, "lei2"): legal entities worldwide. CC0-1.0.
+# https://www.gleif.org/en/lei-data/gleif-golden-copy
+#
+# The binary embeds this file. A snapshot is one publish (GLEIF publishes a full file three
+# times a day, at 00:00, 08:00 and 16:00 UTC, and old publishes stay downloadable), pinned by the
+# zip's bytes and sha256 and its record count, plus the sha256 of the CSV inside for a copy
+# that was extracted. `addrbench fetch lei` downloads the pinned default; `--snapshot latest`
+# asks GLEIF's API for the newest and records its sha256 as downloaded; `--from <dir or file>`
+# checks a local zip (or extracted CSV) against the pin and records it in place.
+
+corpus = "lei"
+title = "GLEIF LEI legal entities (headquarters)"
+class = "open"
+licence = "CC0-1.0"
+# GLEIF's terms of use for LEI data, section II.3: "The data available through the Access
+# Service are provided under the CC0 licence". No attribution is required; the terms ask that
+# GLEIF's endorsement is not implied and its trademarks are not used.
+reference = "none"   # no point: systems are compared by agreement, as for uls and ppp
+latest = "https://goldencopy.gleif.org/api/v2/golden-copies/publishes/lei2/latest"
+default = "20261212-1600"
+
+# How a row is read (src/corpus/lei.rs):
+#   source_id = LEI; source = "lei"; name = Entity.LegalName;
+#   street = the HEADQUARTERS address's FirstAddressLine and AdditionalAddressLine.1-3, with
+#     care-of parts ("c/o", "care of", "attn") and post office boxes taken out, a bare house
+#     number joined to the next line, AddressNumber put after the street ("Calle Mayor 5"),
+#     joined with ", " (MailRouting, mostly the care-of, is never read);
+#   unit = AddressNumberWithinBuilding; city = City; region = Region without its "CC-" prefix
+#   ("US-DE" -> "DE"); postcode = PostalCode; country = Country.
+# Left out, each counted: not ISSUED or not ACTIVE, a FUND, a SOLE_PROPRIETOR (the address may
+# be a home), only a care-of or only a PO box left, no street, a phone number or web address in
+# the street, a street without letters or over 200 characters, no country, no city or postcode.
+# `sample lei` keeps one row per address by default (--max-per-address 1): registered agents and
+# fund administrators hold thousands of entities at one address.
+
+[[snapshot]]
+id = "20261212-1600"
+published = "2026-12-12 16:00:00 UTC"
+url = "https://goldencopy.gleif.org/storage/golden-copy-files/2026/12/12/1312403/20261212-1600-gleif-goldencopy-lei2-golden-copy.csv.zip"
+bytes = 515538648
+sha256 = "3aca3807f6e22608e3212d248f7275082b032044a08b716b504f8841a44a951b"
+records = 3526471
+csv = { name = "20261212-1600-gleif-goldencopy-lei2-golden-copy.csv", bytes = 5131916516, sha256 = "3d6653dad1eb8acfbfe495aca749679344cb019c7783dc087264d9d69240412d" }

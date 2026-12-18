@@ -1,0 +1,41 @@
+{
+  "displayName": "350, 5th Street South, Central, Minneapolis, Hennepin County, Minnesota, United States",
+  "geoCoordinates": {
+    "lat": 44.977386,
+    "lon": -93.26569,
+    "boundingBox": {
+      "minLat": 44.976387,
+      "maxLat": 44.978386,
+      "minLon": -93.26669,
+      "maxLon": -93.264694
+    }
+  },
+  "addressDetails": {
+    "country": "United States",
+    "countryCode": "us",
+    "state": "Minnesota",
+    "county": "Hennepin County",
+    "regionCodes": [
+      {
+        "adminLevel": 4,
+        "code": "US-MN"
+      }
+    ],
+    "city": "Minneapolis",
+    "village": "Central",
+    "road": "5th Street South",
+    "houseNumber": "350",
+    "postcode": "55415",
+    "regions": [
+      {
+        "countryCode": "us",
+        "countryName": "United States",
+        "adminCode": "MN",
+        "adminLevel": 4,
+        "localName": "Minnesota",
+        "enName": "Minnesota"
+      }
+    ]
+  },
+  "goodMatch": true
+}

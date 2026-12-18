@@ -1,0 +1,26 @@
+{
+  "type": "FeatureCollection",
+  "features": [
+    {
+      "type": "Feature",
+      "geometry": {"type": "Point", "coordinates": [-93.2651413, 44.9774312]},
+      "properties": {
+        "osm_id": 2443189281,
+        "osm_type": "N",
+        "osm_key": "place",
+        "osm_value": "house",
+        "type": "house",
+        "housenumber": "350",
+        "street": "South 5th Street",
+        "district": "Downtown West",
+        "city": "Minneapolis",
+        "county": "Hennepin County",
+        "state": "Minnesota",
+        "postcode": "55415",
+        "country": "United States",
+        "countrycode": "US",
+        "extent": null
+      }
+    }
+  ]
+}

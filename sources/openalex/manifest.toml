@@ -1,0 +1,37 @@
+# OpenAlex affiliation addresses: street addresses found in the affiliation
+# strings of scholarly works, as their authors wrote them ("Department of X, University of Y,
+# 55 Fruit Street, Boston, MA 02114, USA"). CC0: the unique affiliation strings of OpenAlex's
+# snapshot of 2025-07-27, with their ROR ids, as one Parquet file on Hugging Face:
+# https://huggingface.co/datasets/cometadata/20250727-unique-openalex-affiliations-w-ror-ids
+#
+# The binary embeds this file. A snapshot is the repository at one commit; `addrbench fetch
+# openalex` downloads the file, or with `--from <dir or file>` checks a local copy and records
+# it in place.
+
+corpus = "openalex"
+title = "OpenAlex affiliation addresses"
+class = "open"
+licence = "CC0-1.0"
+reference = "none"
+default = "2025-07-27"
+
+# How a row is read (src/corpus/openalex.rs): the string is cut into parts at commas and
+# semicolons; the country is read from the last part (a name or a US state and ZIP code); the
+# street is the last part, going back from the country, that reads as one (a house number and a
+# street word in one of several languages, a Japanese block number, a Korean -ro or -gil);
+# the address is the string from the street to the end, e-mail and telephone cut off.
+#   source_id = the first 20 hex digits of the string's sha256; source = the ROR id when there
+#   is one, else "<country>/<city, folded>" (the per-source cap is a per-institution cap);
+#   full = the address as written (sent as the one-line form); street = the street part;
+#   city, region (US states), postcode = read from the parts after the street, best effort.
+# Left out, each counted: strings with no digit, one part, no country, no street, a post
+# office box or mail stop, a street over 120 characters, and no city or postcode.
+
+[[snapshot]]
+id = "2025-07-27"
+copy = "cometadata/20250727-unique-openalex-affiliations-w-ror-ids on Hugging Face, commit bfeddce"
+url = "https://huggingface.co/datasets/cometadata/20250727-unique-openalex-affiliations-w-ror-ids/resolve/bfeddcead84d774e55a8547dbbf72950457c150b/{file}"
+records = 106082540
+files = [
+  { name = "20250727_unique_openalex_affiliations_w_ror_ids.parquet", bytes = 6715914458, sha256 = "d9cdeb3a6ad71602107d818327501997acaae732b254e6292ac8ee109cc631e6" },
+]
