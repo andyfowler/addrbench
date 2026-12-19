@@ -1,17 +1,42 @@
 {
   "result": {
     "input": {
-      "address": {"street": "4600 Silver Hill Rd", "city": "Washington", "state": "DC", "zip": "20233"},
-      "benchmark": {"isDefault": false, "benchmarkDescription": "Public Address Ranges - ACS2025 Benchmark", "id": "2025", "benchmarkName": "Public_AR_ACS2025"}
+      "address": {
+        "zip": "20233",
+        "city": "Washington",
+        "street": "4600 Silver Hill Rd",
+        "state": "DC"
+      },
+      "benchmark": {
+        "isDefault": false,
+        "benchmarkDescription": "Public Address Ranges - ACS2026 Benchmark",
+        "id": "8",
+        "benchmarkName": "Public_AR_ACS2026"
+      }
     },
     "addressMatches": [
       {
-        "tigerLine": {"side": "L", "tigerLineId": "76355984"},
-        "coordinates": {"x": -76.92748724230096, "y": 38.84601622386617},
+        "tigerLine": {
+          "side": "L",
+          "tigerLineId": "657091557"
+        },
+        "coordinates": {
+          "x": -76.92836638093,
+          "y": 38.84505589808
+        },
         "addressComponents": {
-          "zip": "20233", "streetName": "SILVER HILL", "preType": "", "city": "WASHINGTON",
-          "preDirection": "", "suffixDirection": "", "fromAddress": "4600", "state": "DC",
-          "suffixType": "RD", "toAddress": "4712", "suffixQualifier": "", "preQualifier": ""
+          "zip": "20233",
+          "streetName": "SILVER HILL",
+          "preType": "",
+          "city": "WASHINGTON",
+          "preDirection": "",
+          "suffixDirection": "",
+          "fromAddress": "4600",
+          "state": "DC",
+          "suffixType": "RD",
+          "toAddress": "4700",
+          "suffixQualifier": "",
+          "preQualifier": ""
         },
         "matchedAddress": "4600 SILVER HILL RD, WASHINGTON, DC, 20233"
       }
