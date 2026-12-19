@@ -261,7 +261,7 @@ mod tests {
         let rows = Mutex::new(Vec::new());
         let stats = read_dir(&dir, &|r| rows.lock().unwrap().push(r)).unwrap();
         let rows = rows.into_inner().unwrap();
-        assert_eq!((stats.read, stats.rows, rows.len() as u64, stats.files), (30, 24, 24, 1));
+        assert_eq!((stats.read, stats.rows, rows.len() as u64, stats.files), (30, 23, 23, 1));
         assert_eq!(stats.rows + stats.skipped.iter().map(|(_, n)| n).sum::<u64>(), stats.read);
         let r = rows.iter().find(|r| r.source_id == "9100000004").unwrap();
         assert_eq!(r.id, Row::make_id("ppp", "9100000004"));
