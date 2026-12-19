@@ -16,9 +16,11 @@ use std::collections::{BTreeMap, HashMap};
 use std::fs::File;
 use std::io::{BufRead, BufReader, BufWriter, Read, Write};
 use std::path::{Path, PathBuf};
+use std::sync::LazyLock;
 use std::time::{Duration, Instant};
 
 use anyhow::{Context, Result, bail};
+use regex::Regex;
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
 
@@ -645,12 +647,18 @@ pub(super) fn clean_zip(z: &str) -> String {
     }
 }
 
-/// A street line that is a post office box (`PO BOX 12`, `P.O. Box 12`, `Post Office Box 12`,
-/// `BOX 12`): there is no house to geocode.
+/// A street line that is a mailbox, with no house to geocode: a post office box (`PO BOX 12`,
+/// `P.O. Box 12`, `Post Office Box 12`, `PO Box Q`, `POB 12`, `BOX 12`), a highway-contract or
+/// rural-route box (`HC 1 BOX 12`, `RR 2 Box 34`, `Rt 3 Box 56`) or military mail (`PSC 1 Box 2`,
+/// `CMR 3 BOX 4`, `Unit 5 Box 6`).
 pub(super) fn is_po_box(street: &str) -> bool {
-    let s = street.chars().filter(|c| !matches!(c, ' ' | '.' | ',')).collect::<String>().to_ascii_uppercase();
-    let rest = s.strip_prefix("POSTOFFICE").or_else(|| s.strip_prefix("PO")).unwrap_or(&s);
-    rest.strip_prefix("BOX").is_some_and(|r| r.starts_with(|c: char| c.is_ascii_digit() || c == '#'))
+    static BOX: LazyLock<Regex> = LazyLock::new(|| {
+        Regex::new(
+            r"(?i)^\s*(?:(?:p\.?\s*o\.?|post\s+office)\s*box\b|p\.?\s*o\.?\s*b\.?\s*#?\s*\d|box\s*#?\s*\d|(?:hcr?|rr|r\.\s*r\.|rfd|rd|rte?|route)\s*-?\s*\d+\s*,?\s*box\b|(?:psc|cmr)\s*\d|unit\s*\d+\s*,?\s*box\b)",
+        )
+        .unwrap()
+    });
+    BOX.is_match(street)
 }
 
 const UNIT_WORDS: [&str; 20] = [
@@ -710,6 +718,50 @@ pub fn split_unit(street: &str) -> (String, Option<String>) {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn mailboxes_are_not_streets() {
+        for s in [
+            "PO BOX 12",
+            "P.O. Box 12",
+            "Post Office Box 12",
+            "PO Box Q",
+            "P O BOX",
+            "POB 123",
+            "BOX 12",
+            "Box #4",
+            "HC 01 BOX 12",
+            "HC9 Box 34",
+            "HC-02 BOX 56",
+            "HCR 1 Box 5",
+            "RR 3 Box 1-2",
+            "RR-1 BOX 78 EXAMPLE",
+            "R.R. 2 Box 7",
+            "Rt 1 Box 90",
+            "Route 1 Box 11",
+            "RD 2 Box 9",
+            "PSC 1 Box 2",
+            "PSC 97",
+            "CMR 4 BOX 5",
+            "Cmr 6",
+            "Unit 7 Box 8",
+        ] {
+            assert!(is_po_box(s), "{s}");
+        }
+        for s in [
+            "100 Box Elder Rd",
+            "Boxwood Ln 4",
+            "12 Pobox St",
+            "HC Ranch Rd 5",
+            "RR 97",
+            "RR 12 Example Rd",
+            "Route 66 Diner, 12 Main St",
+            "7 Post Office Example Ln",
+            "Unit 5, 12 Main St",
+        ] {
+            assert!(!is_po_box(s), "{s}");
+        }
+    }
     use std::sync::Mutex;
 
     /// The synthetic fixture (invented call signs, names and addresses), zipped as the FCC ships it.
@@ -748,5 +800,5 @@ mod tests {
     }
 
     const FIXTURE_RECORDS: u64 = 32;
-    const FIXTURE_ROWS: u64 = 20;
+    const FIXTURE_ROWS: u64 = 19;
 }
