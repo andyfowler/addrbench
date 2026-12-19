@@ -25,11 +25,11 @@ level_default = "interpolated"
 
 [geocode.fielded]
 url   = "{base}/geocoder/locations/address"
-query = { street = "{street}", city = "{city}", state = "{region}", zip = "{postcode}", benchmark = "Public_AR_ACS2025", format = "json" }
+query = { street = "{street}", city = "{city}", state = "{region}", zip = "{postcode}", benchmark = "Public_AR_ACS2026", format = "json" }
 
 [geocode.line]
 url   = "{base}/geocoder/locations/onelineaddress"
-query = { address = "{line}", benchmark = "Public_AR_ACS2025", format = "json" }
+query = { address = "{line}", benchmark = "Public_AR_ACS2026", format = "json" }
 
 [limits]
 concurrency = 4
