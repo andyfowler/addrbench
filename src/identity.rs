@@ -5,7 +5,7 @@ use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
 
 // Bump when the meaning or eligibility of any geocode form changes.
-pub const QUERY_VERSION: u32 = 3;
+pub const QUERY_VERSION: u32 = 4;
 
 pub fn batch_hash(manifest: &Manifest, rows: &[Row]) -> Result<String> {
     let mut digest = Sha256::new();

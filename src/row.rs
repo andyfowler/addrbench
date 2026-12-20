@@ -211,6 +211,7 @@ impl Row {
                 || (!suffix.is_empty() && !suffix.chars().all(char::is_alphabetic))
                 || street[n.len()..].trim_start().starts_with(['-', '/'])
                 || self.postcode.as_deref() == Some(n)
+                || number::unit_before_number(street, n)
             {
                 return None;
             }
@@ -454,6 +455,19 @@ mod tests {
         assert_eq!(at("320A Route 61", "VN").number(), Some("320A"));
         assert_eq!(at("7500A Beach Road, # 06-302 The Plaza", "SG").number(), Some("7500A"));
         assert_eq!(at("9B Amtel Building, 148 Des Voeux Road Central", "HK").number(), None);
+        // A unit's number straight before the house number is not raised: the house would
+        // still be found. A second number naming the street leaves the first to be raised.
+        for (street, country) in [
+            ("200, 15511 - 123 Avenue NW", "CA"),
+            ("401 10514 - 67 Avenue", "CA"),
+            ("3103 609 8 Street SW", "CA"),
+            ("6 4444 Eastgate Pkwy", "CA"),
+            ("3 26 Larkins Street", "NZ"),
+        ] {
+            assert!(at(street, country).made_up_number().is_none(), "{street}");
+        }
+        assert_eq!(at("609 8 Street SW", "CA").made_up_number().unwrap().street, "100609 8 Street SW");
+        assert_eq!(at("12 7 Mile Rd", "US").made_up_number().unwrap().street, "100012 7 Mile Rd");
     }
 
     /// A tenth of the rows, by id alone: the same ones on every run, and only they are eligible.

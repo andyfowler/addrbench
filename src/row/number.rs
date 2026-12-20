@@ -493,6 +493,54 @@ pub(crate) fn leading_floor_or_unit(street: &str, first: &str, country: Option<&
     })
 }
 
+/// Words after a number that make it part of a street's name ("8 Street SW", "7 Mile Rd").
+const NUMBERED_STREET: &[&str] = &[
+    "street",
+    "st",
+    "avenue",
+    "ave",
+    "av",
+    "road",
+    "rd",
+    "drive",
+    "dr",
+    "boulevard",
+    "blvd",
+    "lane",
+    "ln",
+    "way",
+    "place",
+    "pl",
+    "court",
+    "ct",
+    "terrace",
+    "crescent",
+    "cres",
+    "trail",
+    "parkway",
+    "pkwy",
+    "mile",
+    "line",
+    "concession",
+    "sideroad",
+    "range",
+];
+
+/// Whether a street's leading number is a unit's, the house number coming straight after it:
+/// "200, 15511 - 123 Avenue NW", "6 4444 Eastgate Pkwy", "3 26 Larkins St". A second number that
+/// names a street leaves the first as the house number: "609 8 Street SW".
+pub(crate) fn unit_before_number(street: &str, first: &str) -> bool {
+    let mut words = street[first.len()..].split(|c: char| c.is_whitespace() || c == ',').filter(|t| !t.is_empty());
+    let Some(next) = words.next() else { return false };
+    let digits = next.bytes().take_while(u8::is_ascii_digit).count();
+    if digits == 0 || next[digits..].chars().count() > 1 || !next[digits..].chars().all(|c| c.is_ascii_alphabetic()) {
+        return false;
+    }
+    let Some(after) = words.next() else { return false };
+    let after = bare(after);
+    !TYPE_SET.contains(after.as_str()) && !NUMBERED_STREET.contains(&after.as_str())
+}
+
 /// Whether `n` appears again as a whole word in `street` from byte `from` on, other than as a
 /// unit's number ("Hauptstraße 5, Wohnung 5" is fine; "44, Solnechniy pereulok, 44" is not).
 pub(crate) fn repeated_after(street: &str, from: usize, n: &str) -> bool {
