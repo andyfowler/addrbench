@@ -348,8 +348,7 @@ fn without_postcode(s: &str, postcode: Option<&str>) -> String {
     let mut end = at + p.len();
     let rest = &s[end..];
     if let Some(ext) = rest.strip_prefix('-')
-        && ext.len() >= 4
-        && ext[..4].chars().all(|c| c.is_ascii_digit())
+        && ext.as_bytes().get(..4).is_some_and(|d| d.iter().all(u8::is_ascii_digit))
     {
         end += 5;
     }
@@ -383,6 +382,12 @@ mod tests {
             lat: None,
             lon: None,
         }
+    }
+
+    #[test]
+    fn postcode_followed_by_a_dash_and_letters() {
+        assert_eq!(without_postcode("2 Rue Haute, 1000-Agrè", Some("1000")), "2 Rue Haute, -Agrè");
+        assert_eq!(without_postcode("71 Quillfeather Ln, 12345-6789", Some("12345")), "71 Quillfeather Ln");
     }
 
     /// The source's own string goes as written; parts already in the street are not added again;
