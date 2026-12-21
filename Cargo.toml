@@ -1,6 +1,6 @@
 [package]
 name = "addrbench"
-version = "0.1.0"
+version = "0.1.1"
 edition = "2024"
 description = "Benchmark geocoders on real addresses and compare recorded results offline"
 license = "MIT"
