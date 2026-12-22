@@ -126,7 +126,7 @@ Everything is stored in `~/.local/share/addrbench`, or in `$XDG_DATA_HOME/addrbe
 | `runs/<batch>/<label>/` | Answers, failed requests, misses and speed results |
 | `reports/<batch>/` | Reports and comparisons |
 
-`perf.jsonl` records how long addrbench itself took. If you move `report.html`, keep the `misses/` folder with it.
+`perf.jsonl` records how long addrbench itself took. If you move `report.html`, keep the `misses/` folder with it. The page also has the text report in its HTML, so AI agents and other tools can read it without a browser.
 
 ## Share results
 

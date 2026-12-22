@@ -19,25 +19,39 @@ pub fn render(report: &Report) -> String {
     let mut out = String::new();
     header(&mut out, report);
     commands(&mut out, report);
-    systems(&mut out, report);
+    results(&mut out, report);
+    out
+}
+
+/// The same for report.html, without the recorded commands: they can hold local paths and
+/// addresses, which that page leaves out.
+pub fn without_commands(report: &Report) -> String {
+    let mut out = String::new();
+    header(&mut out, report);
+    out.push('\n');
+    results(&mut out, report);
+    out
+}
+
+fn results(out: &mut String, report: &Report) {
+    systems(out, report);
     for b in &report.batches {
-        accuracy(&mut out, report, b);
+        accuracy(out, report, b);
     }
     for b in &report.batches {
-        by_country(&mut out, report, b);
+        by_country(out, report, b);
     }
     for b in &report.batches {
-        countries(&mut out, b);
+        countries(out, b);
     }
-    speed(&mut out, report);
+    speed(out, report);
     for b in &report.batches {
         if let Some(a) = report.agreement.iter().find(|a| a.batch == b.id)
             && b.reference == "none"
         {
-            agreement(&mut out, b, a);
+            agreement(out, b, a);
         }
     }
-    out
 }
 
 // ---------------------------------------------------------------------------------------------

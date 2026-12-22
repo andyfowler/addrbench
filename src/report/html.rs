@@ -19,20 +19,31 @@ const STYLE: &str = include_str!("html/page.css");
 const WORLD: &str = include_str!("html/world.json");
 const COUNTRIES: &str = include_str!("html/countries.json");
 
+/// The page is drawn by its script, so a reader without a browser, such as an AI agent, would find
+/// nothing. The text report comes first for them, and the script after it takes it out again. It is
+/// not in a noscript element, because many tools that turn a page into text drop those.
+const TEXT_INTRO: &str = "This is the report as text. report.json, beside this page, has every figure.";
+
 pub fn render(report: &Report) -> String {
     format!(
         "<!DOCTYPE html>\n<html lang=\"en\">\n<head>\n<meta charset=\"utf-8\">\n\
          <meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">\n\
          <title>addrbench run</title>\n<style>\n{STYLE}</style>\n</head>\n<body>\n\
-         <noscript>This page needs JavaScript. report.txt and report.json have the same figures.</noscript>\n\
+         <pre id=\"text\">{}</pre>\n<script>document.getElementById(\"text\").remove()</script>\n\
          <script type=\"application/json\" id=\"report\">{}</script>\n\
          <script type=\"application/json\" id=\"world\">{}</script>\n\
          <script type=\"application/json\" id=\"countries\">{}</script>\n\
          <script>\n{SCRIPT}</script>\n</body>\n</html>\n",
+        escape(&format!("{TEXT_INTRO}\n\n{}", super::text::without_commands(report))),
         inert(&page(report).to_string()),
         inert(WORLD),
         inert(COUNTRIES),
     )
+}
+
+/// Text as it can stand in an element.
+fn escape(text: &str) -> String {
+    text.replace('&', "&amp;").replace('<', "&lt;").replace('>', "&gt;")
 }
 
 /// JSON as it can stand in a script element: with no `<`, nothing in it can end the element.
@@ -110,7 +121,7 @@ fn page(r: &Report) -> Value {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::report::schema::{BatchInfo, ExampleRow, Miss};
+    use crate::report::schema::{BatchInfo, ExampleRow, Miss, SystemInfo};
 
     /// A fetch-only row stays off the page even if a Report held one, and no text from a row can
     /// end the script element it stands in.
@@ -135,6 +146,21 @@ mod tests {
         for left_out in ["fetch-only example", "fetch-only miss"] {
             assert!(!html.contains(left_out), "{left_out}");
         }
-        assert_eq!(html.matches("</script").count(), 4);
+        assert_eq!(html.matches("</script").count(), 5);
+    }
+
+    /// The page can be read without running it, but doesn't give away the recorded commands.
+    #[test]
+    fn the_page_has_the_text_report_without_commands() {
+        let report = Report {
+            commands: vec!["addrbench run x --base-url http://private.example".into()],
+            systems: vec![SystemInfo { name: "x".into(), version: Some("1 <b>&".into()), ..SystemInfo::default() }],
+            ..Report::default()
+        };
+        assert!(crate::report::text::render(&report).contains("private.example"));
+        let html = render(&report);
+        let text = html.split_once("<pre id=\"text\">").unwrap().1.split_once("</pre>").unwrap().0;
+        assert!(text.contains("SYSTEMS") && text.contains("1 &lt;b&gt;&amp;"), "{text}");
+        assert!(!text.contains('<') && !text.contains("private.example"), "{text}");
     }
 }
