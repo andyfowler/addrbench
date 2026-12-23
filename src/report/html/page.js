@@ -100,12 +100,14 @@ for (const [batch, system, country, ...values] of D.counts) {
   const byCountry = (CUBE[SOURCES[batch]] ||= {});
   (byCountry[country] ||= {})[D.systems[system].name] = values;
 }
-// one geocoder's result over some sources and, if given, one country
+// a choice of country: '' every country, 'XX' that one, '-XX' every country but that one
+const inCountry = (c, cc) => !cc || (cc[0] === '-' ? c !== cc.slice(1) : c === cc);
+// one geocoder's result over some sources and, if given, a choice of country
 function result(sys, ks, cc) {
   const t = FIELDS.map(() => 0);
   for (const k of ks)
-    for (const c of cc ? [cc] : Object.keys(CUBE[k] || {}))
-      CUBE[k]?.[c]?.[sys]?.forEach((v, i) => (t[i] += v));
+    for (const c of Object.keys(CUBE[k] || {}).filter((c) => inCountry(c, cc)))
+      CUBE[k][c][sys]?.forEach((v, i) => (t[i] += v));
   const r = Object.fromEntries(FIELDS.map((f, i) => [f, t[i]]));
   const of = (x, n) => (n ? x / n : NaN);
   return {
@@ -217,26 +219,31 @@ function scoreCaps(ks, on, all = ks) {
   const lead = all.some((k) => !FIRST.includes(k)) ? [[all, 'All']] : [];
   return capsules('Source', [...lead, ...(FIRST.length > 1 ? [[FIRST, FIRST_NAME]] : []), ...each([...FIRST, ...ks.filter((k) => !FIRST.includes(k))])], on);
 }
-// the five countries with most addresses, then a menu with the rest
+// All, Non-US (where the US and another country are tested), the five countries with most
+// addresses, then a menu with the rest
 const TOP = [...COUNTRIES].sort((a, b) => volume(b) - volume(a)).slice(0, 5);
+const BUT = COUNTRIES.includes('US') && COUNTRIES.length > 1 ? ['-US'] : [];
 function countryCaps(on, chosen = '') {
-  const bs = ['', ...TOP].map((c) => h('button.cap', { type: 'button', onclick: () => { show(c); on(c); } }, c ? cname(c) : 'All'));
+  const caps = ['', ...BUT, ...TOP];
+  const text = (c) => (!c ? 'All' : c[0] === '-' ? 'Non-' + c.slice(1) : cname(c));
+  const bs = caps.map((c) => h('button.cap', { type: 'button', onclick: () => { show(c); on(c); } }, text(c)));
   const menu = h('select.cap', { 'aria-label': 'Other country', onchange: () => { show(menu.value); on(menu.value); } });
   function show(c) {
     chosen = c;
-    ['', ...TOP].forEach((x, i) => bs[i].setAttribute('aria-pressed', x === c));
-    menu.value = TOP.includes(c) ? '' : c;
+    caps.forEach((x, i) => bs[i].setAttribute('aria-pressed', x === c));
+    menu.value = caps.includes(c) ? '' : c;
     menu.classList.toggle('on', !!menu.value);
   }
   return {
     el: COUNTRIES.length > 1 && h('div.caps', { role: 'group', 'aria-label': 'Country' }, h('span.cl', 'Country'), bs, menu),
-    // offer only these countries; the one chosen, or '' if it is no longer offered
+    // offer only these countries; the choice made, or '' if it is no longer offered
     allow(list) {
       const rest = list.filter((c) => !TOP.includes(c));
       menu.replaceChildren(opt('', 'Other'), ...rest.map((c) => opt(c, cname(c))));
       menu.disabled = !rest.length;
-      TOP.forEach((c, i) => { bs[i + 1].disabled = !list.includes(c); });
-      show(list.includes(chosen) ? chosen : '');
+      const offered = (c) => (c[0] === '-' ? list.some((x) => inCountry(x, c)) : list.includes(c));
+      caps.forEach((c, i) => { if (c) bs[i].disabled = !offered(c); });
+      show(chosen && offered(chosen) ? chosen : '');
       return chosen;
     },
   };
@@ -314,7 +321,7 @@ function link(id, cc) {
   return String(q) ? '?' + q : location.pathname;
 }
 const openReport = (s, cc) => h('a.go', { href: link(s.id, cc), title: `Open the ${s.label} report` }, chip(s));
-const notCovered = (s, cc) => cc && s.countries.length > 0 && !s.countries.some((c) => c.toUpperCase() === cc.toUpperCase()) && 'Country not covered';
+const notCovered = (s, cc) => cc && s.countries.length > 0 && !s.countries.some((c) => inCountry(c.toUpperCase(), cc.toUpperCase())) && 'Country not covered';
 // A short version for the row under a geocoder's name: the system label up to its first
 // parenthesis or comma, without the geocoder's own name, "v" before a bare number. A longer one
 // falls back to its first x.y.z, else its last word. The full label is in Geocoders tested.
@@ -694,13 +701,13 @@ for (const [batch, a, b, cc, both, close] of D.agreement) {
   const key = [D.systems[a].name, D.systems[b].name].sort().join(' ');
   ((PAIRS[SOURCES[batch]] ||= {})[cc] ||= {})[key] = [both, close];
 }
-// two geocoders over some sources and, if given, one country
+// two geocoders over some sources and, if given, a choice of country
 function agreed(x, y, ks, cc) {
   const key = [x, y].sort().join(' ');
   let both = 0, close = 0;
   for (const k of ks)
-    for (const c of cc ? [cc] : Object.keys(PAIRS[k] || {})) {
-      const v = PAIRS[k]?.[c]?.[key];
+    for (const c of Object.keys(PAIRS[k] || {}).filter((c) => inCountry(c, cc))) {
+      const v = PAIRS[k][c][key];
       if (v) { both += v[0]; close += v[1]; }
     }
   return { both, share: both >= MIN ? close / both : NaN };
@@ -892,7 +899,7 @@ function failures() {
   // the filters outside, the geocoder's tab inside: a new choice keeps the tab
   let tab = 0;
   const draw = () => {
-    const panel = misses((r) => ks.includes(r.k) && (!cc || r.cc === cc) && (!problem || r.problem === problem), { files: true, noCountry: !!cc });
+    const panel = misses((r) => ks.includes(r.k) && inCountry(r.cc, cc) && (!problem || r.problem === problem), { files: true, noCountry: !!cc && cc[0] !== '-' });
     const bs = [...panel.querySelectorAll('[role=tab]')];
     bs.forEach((b, i) => b.addEventListener('click', () => { tab = i; }));
     if (tab) bs[tab].click();
