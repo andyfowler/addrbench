@@ -216,6 +216,13 @@ impl Row {
                 return None;
             }
         }
+        // A Czech or Slovak pair ("1421/7") is the building's number and its number on the street:
+        // raising the first would leave the second to find the real house.
+        if matches!(self.country.as_deref(), Some("CZ" | "SK"))
+            && n[digits..].strip_prefix('/').is_some_and(|r| r.starts_with(|c: char| c.is_ascii_digit()))
+        {
+            return None;
+        }
         // The same number again later, not as a unit's ("44, Solnechniy pereulok, 44, ..."):
         // raising one copy would leave the real number in the query.
         if number::repeated_after(street, at + n.len(), n) {
@@ -471,6 +478,13 @@ mod tests {
         ] {
             assert!(at(street, country).made_up_number().is_none(), "{street}");
         }
+        // A Czech or Slovak building and street number pair is left alone; elsewhere a slash
+        // is a flat or a corner, and the first number is still raised.
+        for (street, country) in [("Kopretinová 1421/7", "CZ"), ("Javorová 2318/15a", "SK")] {
+            assert!(at(street, country).made_up_number().is_none(), "{street}");
+        }
+        assert_eq!(at("Kopretinová 7", "CZ").made_up_number().unwrap().street, "Kopretinová 100007");
+        assert_eq!(at("ul. Kopretinowa 12/3", "PL").made_up_number().unwrap().street, "ul. Kopretinowa 100012/3");
         assert_eq!(at("609 8 Street SW", "CA").made_up_number().unwrap().street, "100609 8 Street SW");
         assert_eq!(at("12 7 Mile Rd", "US").made_up_number().unwrap().street, "100012 7 Mile Rd");
     }
