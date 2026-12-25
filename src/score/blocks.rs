@@ -6,6 +6,8 @@
 
 use serde_json::Value;
 
+use crate::row::{ascii_digit, digit_runs as parts, trim_zeros as trim};
+
 /// How an answer's number stands against a Japanese number that was sent.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(crate) enum Parts {
@@ -78,37 +80,6 @@ fn dedup(mut v: Vec<String>) -> Vec<String> {
     v.sort();
     v.dedup();
     v
-}
-
-/// The digit runs of a number, full-width digits read as ASCII, leading zeros dropped:
-/// "3-5-1", "3丁目5番1号" and "３－５－１" are all [3, 5, 1].
-fn parts(n: &str) -> Vec<String> {
-    let mut out = Vec::new();
-    let mut cur = String::new();
-    for c in n.chars() {
-        match ascii_digit(c) {
-            Some(d) => cur.push(d),
-            None if !cur.is_empty() => out.push(trim(std::mem::take(&mut cur))),
-            None => {}
-        }
-    }
-    if !cur.is_empty() {
-        out.push(trim(cur));
-    }
-    out
-}
-
-fn ascii_digit(c: char) -> Option<char> {
-    match c {
-        '0'..='9' => Some(c),
-        '０'..='９' => char::from_u32(c as u32 - '０' as u32 + '0' as u32),
-        _ => None,
-    }
-}
-
-fn trim(s: String) -> String {
-    let t = s.trim_start_matches('0');
-    if t.is_empty() { "0".into() } else { t.into() }
 }
 
 /// The chōme a text names, as ASCII digits: "城北三丁目", "脇浜町３丁目", "3丁目", "3-chome",

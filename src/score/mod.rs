@@ -30,7 +30,7 @@ use crate::report::schema::{
     Accuracy, BatchInfo, CountryAccuracy, CountryCounts, CountryRows, ExampleRow, Latency, Miss, MissFile, PairedForms,
     Report, RunInfo, SCHEMA, SetAside, SpeedRate, SpeedSummary, SystemInfo,
 };
-use crate::row::{Form, Row, norm_number};
+use crate::row::{Form, Row, norm_number, other_number};
 use crate::util;
 
 /// Rows shown of each open batch.
@@ -127,6 +127,8 @@ pub(crate) struct Cell {
     pub ms: f64,
     /// The answer's house number against the one sent: `None` when the answer carries none.
     pub same_number: Option<bool>,
+    /// A house answer, and its number is clearly another house's ([`other_number`]).
+    pub other_number: bool,
     /// Not the same number, but its leading parts: a Japanese chōme and block without the
     /// building ([`blocks`]).
     pub block_number: bool,
@@ -146,8 +148,13 @@ impl Cell {
         }
         Some(self.country? != crate::country::code(row.country.as_deref()?)?)
     }
+    /// Claims house level, with any number.
     pub fn house(&self) -> bool {
         self.answered() && self.level.is_some_and(Level::is_house)
+    }
+    /// A house answer that is not for another house number.
+    pub fn house_match(&self) -> bool {
+        self.house() && !self.other_number
     }
 }
 
@@ -625,13 +632,12 @@ fn read_answers(
             (Some(lat), Some(lon)) if lat.is_finite() && lon.is_finite() => Some((lat, lon)),
             _ => None,
         };
-        let same_number = a.number.as_deref().and_then(|got| {
-            let sent = match a.form {
-                Form::MadeUpNumber => a.mutation.as_ref().map(|m| norm_number(&m.sent)),
-                _ => rows[i].number().map(norm_number),
-            };
-            sent.map(|s| s == norm_number(got))
-        });
+        let sent = match a.form {
+            Form::MadeUpNumber => a.mutation.as_ref().map(|m| m.sent.as_str()),
+            _ => rows[i].number(),
+        };
+        let numbers = sent.zip(a.number.as_deref());
+        let same_number = numbers.map(|(sent, got)| norm_number(sent) == norm_number(got));
         // A Japanese number read by its parts, its chōme looked for in all of the answer's text.
         let mut same_number = same_number;
         let mut block_number = false;
@@ -650,6 +656,10 @@ fn read_answers(
                 None => {}
             }
         }
+        let other_number = same_number == Some(false)
+            && a.form != Form::MadeUpNumber
+            && a.level.is_some_and(Level::is_house)
+            && numbers.is_some_and(|(sent, got)| other_number(&rows[i].sent_without_postcode(), sent, got));
         let country = a
             .country
             .as_deref()
@@ -661,6 +671,7 @@ fn read_answers(
             level: a.level,
             ms: a.ms,
             same_number,
+            other_number,
             block_number,
             country,
             mutation_from_field: a.mutation.map(|m| m.from_field),

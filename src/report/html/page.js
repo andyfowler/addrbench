@@ -276,10 +276,10 @@ function tabs(draw) {
 const BY_DISTANCE = [['var(--o1)', 'Within 100 m', 'p100'], ['var(--o2)', '100 m to 1 km', 'near'], ['var(--o3)', 'Over 1 km', 'far'], ['var(--hatch)', 'No answer', 'none']];
 const BY_MATCH = [['var(--h1)', 'House match', 'house'], ['var(--h2)', 'Broader match', 'broader'], ['var(--hatch)', 'No answer', 'noAnswer']];
 const LOCATED_TIP = 'These sources publish a location for each address. The distance from that location to each answer is measured.';
-const CLAIMED_TIP = 'These sources publish no location, so there is no distance to measure. The bars show the match each geocoder reports.';
+const CLAIMED_TIP = 'These sources publish no location, so there is no distance to measure. The bars show the match each geocoder reports. A house with a different number from the one sent is a broader match.';
 const ANY_TIP = 'Any result counts every answer, near or far. It needs no location to check against, so all sources are included' +
   (LEFT.length ? ` but ${listed(LEFT)}, which not every geocoder has results for.` : '.');
-const ALL_TIP = 'Not every source publishes a location, so there is no distance to measure. The bars show the match each geocoder reports.';
+const ALL_TIP = 'Not every source publishes a location, so there is no distance to measure. The bars show the match each geocoder reports. A house with a different number from the one sent is a broader match.';
 const swatch = (o) => h('i.sw', { 'aria-hidden': true, style: `background:${o[0]}` });
 const key = (measured) => h('ul.legend', (measured ? BY_DISTANCE : BY_MATCH).map((o) => h('li', swatch(o), o[1])));
 function stack(r, { measured = true, thin, name = '' } = {}) {
@@ -694,7 +694,7 @@ function distances() {
 
 /* ---------- agreement ---------- */
 // how often two geocoders put an address in the same place: all there is to compare without a location.
-// PAIRS[source][country]['a b'] = [addresses both report a house match for, those within 100 m of each other]
+// PAIRS[source][country]['a b'] = [addresses both answer with a house, those within 100 m of each other]
 const PAIRS = {};
 for (const [batch, a, b, cc, both, close] of D.agreement) {
   if (batch == null || a == null || b == null) continue;
@@ -713,7 +713,7 @@ function agreed(x, y, ks, cc) {
   return { both, share: both >= MIN ? close / both : NaN };
 }
 const AGREE = [[0, '#26334d', 'Under 60%'], [0.6, '#45546f', '60–70%'], [0.7, '#6b7b99', '70–80%'], [0.8, '#95a3bd', '80–90%'], [0.9, '#c5cfe0', '90–95%'], [0.95, '#f4f6fb', '95% or more']];
-const AGREE_TIP = 'How often two geocoders put the same address within 100 m of each other, where both report a house match. Two built from the same data agree more easily.';
+const AGREE_TIP = 'How often two geocoders put the same address within 100 m of each other, where both answer with a house. Two built from the same data agree more easily.';
 // geocoders down the side and across the top
 function agreement() {
   const ks = ORDER.filter((k) => PAIRS[k]);
@@ -733,7 +733,7 @@ function agreement() {
       if (bad(share)) return h('td.none', '–');
       const i = AGREE.findLastIndex((s) => share >= s[0]);
       return hover(h(i >= 3 ? 'td.lit' : 'td', { style: `background:${AGREE[i][1]}` }, pc(share)),
-        () => [h('div.h', `${x.label} and ${y.label}`), h('div', `${pc1(share)} within 100 m of each other`), h('div.muted', `of ${addresses(both)} where both report a house match`)]);
+        () => [h('div.h', `${x.label} and ${y.label}`), h('div', `${pc1(share)} within 100 m of each other`), h('div.muted', `of ${addresses(both)} where both answer with a house`)]);
     };
     out.replaceChildren(...[
       h('div.tw', h('table.mx',
@@ -818,7 +818,7 @@ function byCountry() {
 /* ---------- by geocoder ---------- */
 const FORMS = { line: 'One line', fielded: 'Separate fields', 'line-nopostcode': 'One line, no postcode' };
 const FORMS_TIP = 'The same address is sent three ways: as one line of text, as separate street, city and postcode fields, and as one line with the postcode left out.';
-const INVENTED_TIP = 'A test for false confidence. 100,000 is added to each real house number, so 12 Main St becomes 100012 Main St, which almost certainly does not exist. This is how often the geocoder still says it found the house, instead of falling back to the street.';
+const INVENTED_TIP = 'A test for false confidence. 100,000 is added to each real house number, so 12 Main St becomes 100012 Main St, which almost certainly does not exist. This is how often the geocoder still answers with a house, whatever its number, instead of falling back to the street.';
 // the groups one geocoder has figures for
 function breakdown(s) {
   const group = (title, note, lines) => h('div.grp', h('h3', title, h('span.of', note)), lines);
@@ -833,7 +833,7 @@ function breakdown(s) {
   const invented = weighted(FIRST, s.id, (a) => a.made_up_at_house, (a) => a.counted, 'made-up-number');
   if (!bad(invented)) {
     const n = FIRST.reduce((t, k) => { const a = accuracy(k, s.id, 'made-up-number'); return t + (bad(a?.made_up_at_house) ? 0 : a.counted); }, 0);
-    out.push(group(['Invented house numbers', info(INVENTED_TIP)], 'lower is better', line('Claims a house match', invented, s.c, n, pc1)));
+    out.push(group(['Invented house numbers', info(INVENTED_TIP)], 'lower is better', line('Answers with a house', invented, s.c, n, pc1)));
   }
   const ranked = COUNTRIES.map((cc) => ({ cc, r: result(s.id, LOCATED, cc) })).filter((c) => c.r.ref >= 100).sort((a, b) => b.r.p100 - a.r.p100 || byName(a.cc, b.cc));
   const each = Math.min(5, Math.floor(ranked.length / 2));

@@ -72,7 +72,7 @@ fn page(r: &Report) -> Value {
                 c.country,
                 c.counted,
                 c.answered,
-                c.house_level,
+                c.house_match,
                 c.with_reference,
                 c.answered_with_reference,
                 c.within_100m,
@@ -121,7 +121,25 @@ fn page(r: &Report) -> Value {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::report::schema::{BatchInfo, ExampleRow, Miss, SystemInfo};
+    use crate::report::schema::{BatchInfo, CountryCounts, ExampleRow, Miss, SystemInfo};
+
+    /// The page's "House match" leaves out houses with another number than the one sent.
+    #[test]
+    fn the_page_counts_house_matches() {
+        let report = Report {
+            country_counts: vec![CountryCounts {
+                counted: 10,
+                answered: 9,
+                house_level: 8,
+                house_match: Some(7),
+                ..CountryCounts::default()
+            }],
+            ..Report::default()
+        };
+        let fields = SCRIPT.split_once("const FIELDS = ['").unwrap().1.split_once("']").unwrap().0;
+        let at = 3 + fields.split("', '").position(|f| f == "house").unwrap(); // after batch, system, country
+        assert_eq!(page(&report)["counts"][0][at], 7);
+    }
 
     /// A fetch-only row stays off the page even if a Report held one, and no text from a row can
     /// end the script element it stands in.

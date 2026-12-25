@@ -58,6 +58,8 @@ Each entry has a `batch`, `system` and `form`. Unless noted, shares are of `coun
 | `answered`, `no_match`, `errors` | Share with each result |
 | `outcomes` | The same in more detail: `match`, `no_match`, `http_error`, `timeout`, `parse_error` |
 | `levels`, `house_level` | Share at each level of precision, and at house level |
+| `house_match` | Share at house level, leaving out answers clearly for a different house number than the one sent. `null` for `made-up-number`. |
+| `house_unchecked` | The part of `house_match` whose number couldn't be compared, because none was found in the address or none was returned |
 | `house_same_number` | Share at house level with the house number that was sent |
 | `with_reference` | Number of scored addresses with trusted coordinates |
 | `within_m` | Share of `with_reference` within 10, 100 and 1,000 m |
@@ -84,8 +86,8 @@ These use the one-line form, or the first form sent if there is no one-line form
 
 | Section | Fields |
 | --- | --- |
-| `by_country[]` | `batch`, `system`, `country`, `rows`, `answered`, `house_level`, `within_100m`, `p50_m`, `house_within_100m`, `house_over_10km`, `country_checked`, `wrong_country` |
-| `country_counts[]` | `batch`, `system`, `country`, `counted`, `answered`, `house_level`, `with_reference`, `answered_with_reference`, `within_100m`, `within_1km`, `within_10km`, `country_checked`, `wrong_country` |
+| `by_country[]` | `batch`, `system`, `country`, `rows`, `answered`, `house_level`, `house_match`, `within_100m`, `p50_m`, `house_within_100m`, `house_over_10km`, `country_checked`, `wrong_country` |
+| `country_counts[]` | `batch`, `system`, `country`, `counted`, `answered`, `house_level`, `house_match`, `with_reference`, `answered_with_reference`, `within_100m`, `within_1km`, `within_10km`, `country_checked`, `wrong_country` |
 | `latency[]` | `system`, `requests`, `p50_ms`, `p90_ms`, `p99_ms` |
 
 The rest work as follows:
@@ -139,7 +141,8 @@ Each metric counts addresses: `rows` compared, how many were true for the `basel
 | Metric | True when |
 | --- | --- |
 | `answered`, `error` | The geocoder found a match, or returned an error |
-| `house` | The answer was at house level |
+| `house` | The answer was at house level, with any number |
+| `house_match` | The answer was at house level, and not clearly for a different house number. Not given for made-up numbers. |
 | `within_100m`, `within_1km` | The answer was that close |
 | `house_within_100m`, `house_over_10km` | A house-level answer was that close, or that far away |
 | `wrong_country` | The answer was in the wrong country |
@@ -152,5 +155,7 @@ A metric is left out if no address could be checked for it.
 - `regressed.jsonl`: addresses that got worse on any metric, even if they improved on another
 - `improved.jsonl`: addresses that only got better
 - `changes.jsonl`: every address whose answer changed at all
+
+For real addresses, `house` and `house_within_100m` accept any house number, so a change in only those counts as neither better nor worse.
 
 Each line has the `batch`, `id`, `country` and `source`, both answers (`baseline` and `candidate`), and the metrics `gained` and `lost`. `input` is the address that was sent, and `candidate_input` is the second version when comparing forms. Neither is given for `uls` and `ppp`.

@@ -403,6 +403,80 @@ pub(crate) fn norm_number(n: &str) -> String {
     if t.is_empty() && !s.is_empty() { "0".into() } else { t.to_string() }
 }
 
+/// Whether `got`, the number a geocoder answered with, is another house's than `sent`. `line` is
+/// the address as sent, without its postcode. Only a clear difference counts. A number that stands
+/// anywhere in the line is not another house's, since `sent` may have been read wrongly from it
+/// ("1200 - 201 Example Avenue", "7th Floor, 48 Example Street"); nor is any when `sent` is not
+/// in the line at all (a source's number field that its address leaves out), nor one that says more than
+/// was sent ("1841/4" for "4"), or a range that takes in the other ("12-16" for "14"). An ordinal
+/// is no house number to compare with ("48th Floor, One Example Avenue").
+pub(crate) fn other_number(line: &str, sent: &str, got: &str) -> bool {
+    let (l, s, g) = (digit_runs(line), digit_runs(sent), digit_runs(got));
+    let within = |a: &[String], b: &[String]| a.iter().all(|p| b.contains(p));
+    let overlap = || matches!((span(sent), span(got)), (Some(a), Some(b)) if a.0 <= b.1 && b.0 <= a.1);
+    let ordinal = sent.trim_start_matches(|c: char| c.is_ascii_digit()).to_lowercase();
+    !(s.is_empty()
+        || g.is_empty()
+        || ["st", "nd", "rd", "th"].contains(&ordinal.as_str())
+        || norm_number(sent) == norm_number(got)
+        || !within(&s, &l)
+        || within(&g, &l)
+        || within(&s, &g)
+        || overlap())
+}
+
+/// The widest range read as one: "554-700" is, "5-201" (unit 5 of 201) is not.
+const RANGE_MAX: u64 = 150;
+
+/// The numbers a house number takes in: "14" as (14, 14), "12-16" as (12, 16), "1234-36" as
+/// (1234, 1236). `None` for any other: "85-42", "3-5-1", a block and house ("37-08"), or a unit and
+/// house, which lie further apart than a range does ("101-19052").
+fn span(n: &str) -> Option<(u64, u64)> {
+    let runs = digit_runs(n);
+    let (lo, hi) = match runs.as_slice() {
+        [one] => (one, one.clone()),
+        _ if n.contains("-0") => return None,
+        [lo, hi] if n.contains(['-', '–']) && hi.len() < lo.len() => {
+            (lo, format!("{}{hi}", &lo[..lo.len() - hi.len()]))
+        }
+        [lo, hi] if n.contains(['-', '–']) => (lo, hi.clone()),
+        _ => return None,
+    };
+    let (lo, hi) = (lo.parse().ok()?, hi.parse().ok()?);
+    (lo..=lo + RANGE_MAX).contains(&hi).then_some((lo, hi))
+}
+
+/// The digit runs of a number, full-width digits read as ASCII, leading zeros dropped:
+/// "3-5-1", "3丁目5番1号" and "３－５－１" are all [3, 5, 1].
+pub(crate) fn digit_runs(n: &str) -> Vec<String> {
+    let mut out = Vec::new();
+    let mut cur = String::new();
+    for c in n.chars() {
+        match ascii_digit(c) {
+            Some(d) => cur.push(d),
+            None if !cur.is_empty() => out.push(trim_zeros(std::mem::take(&mut cur))),
+            None => {}
+        }
+    }
+    if !cur.is_empty() {
+        out.push(trim_zeros(cur));
+    }
+    out
+}
+
+pub(crate) fn ascii_digit(c: char) -> Option<char> {
+    match c {
+        '0'..='9' => Some(c),
+        '０'..='９' => char::from_u32(c as u32 - '０' as u32 + '0' as u32),
+        _ => None,
+    }
+}
+
+pub(crate) fn trim_zeros(s: String) -> String {
+    let t = s.trim_start_matches('0');
+    if t.is_empty() { "0".into() } else { t.into() }
+}
+
 /// The byte range in `s` of a house number written after the street, by the rule in the module
 /// notes; `None` when there is none, `s` starts with a digit, or the country is not in
 /// [`NUMBER_AFTER`]. `s` is the trimmed street line.
@@ -799,6 +873,49 @@ mod tests {
 
     fn number_in<'a>(s: &'a str, country: &str, postcode: Option<&str>) -> Option<&'a str> {
         after_street(s, Some(country), postcode).map(|r| &s[r])
+    }
+
+    #[test]
+    fn another_number_is_another_house() {
+        let other = |line: &str, sent: &str, got: &str| other_number(line, sent, got);
+        assert!(other("12 Main St, Dover", "12", "14"));
+        assert!(other("85-42 Example St, Queens", "85-42", "85-10"));
+        assert!(other("Musterstraße 5/43, Wien", "5/43", "5/40"));
+        assert!(other("3-5-1 Johoku", "3-5-1", "6"));
+        // the same house, or one that may be
+        for (sent, got) in [
+            ("53A", "53"),
+            ("53", "53 b"),
+            ("4", "1841/4"),
+            ("72/43", "43"),
+            ("0401", "401"),
+            ("8542", "85-42"),
+            ("14", "12-16"),
+            ("12-16", "14"),
+            ("1236", "1234-38"),
+            ("1234-36", "1235"),
+            ("141-159", "141-149"),
+            ("554-700", "550-554"),
+            ("３－５", "3-5"),
+            ("A", "7"),
+            ("7", "A"),
+        ] {
+            assert!(!other(&format!("{sent} Main St"), sent, got), "{sent} {got}");
+        }
+        // the number sent was read wrongly from the line, and the answer's stands in it
+        assert!(!other("1200 - 201 Example Avenue, Winnipeg", "1200", "201"));
+        assert!(!other("7th Floor, 48 Example Street, New York", "7th", "48"));
+        // no house number was read, and the real one is spelled out
+        assert!(!other("48th Floor, One Example Avenue, New York", "48th", "1"));
+        // a range is its two ends in order: "85-42" is one number
+        assert_eq!((span("12-16"), span("1234-36"), span("14")), (Some((12, 16)), Some((1234, 1236)), Some((14, 14))));
+        for n in ["85-42", "37-08", "3-5-1", "12/16", "101-19052", "1011-901", "5-201", ""] {
+            assert_eq!(span(n), None, "{n}");
+        }
+        assert!(other("37-08 Example St, Queens", "37-08", "37-52"));
+        assert!(other("101-19052 Example Avenue, Surrey", "101-19052", "16140"));
+        // the source's number is not in the address that was sent
+        assert!(!other("Zeestraat, Noordwijkerhout", "14", "20"));
     }
 
     #[test]

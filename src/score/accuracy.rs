@@ -20,6 +20,8 @@ struct Stats {
     outcomes: BTreeMap<Outcome, u64>,
     levels: BTreeMap<Level, u64>,
     house: u64,
+    /// Of those, the ones not for another house number.
+    house_match: u64,
     house_close: u64,
     house_far: u64,
     country_checked: u64,
@@ -106,6 +108,7 @@ fn stats(
         if cell.answered() {
             *s.levels.entry(cell.level.unwrap_or(Level::Unknown)).or_default() += 1;
             s.house += u64::from(cell.house());
+            s.house_match += u64::from(cell.house_match());
             if cell.house()
                 && let Some(same) = cell.same_number
             {
@@ -160,6 +163,8 @@ pub(super) fn accuracy(
         errors: share(errors, n),
         levels: s.levels.iter().map(|(l, c)| (l.as_str().to_string(), share(*c, n))).collect(),
         house_level: share(s.house, n),
+        house_match: (form != Form::MadeUpNumber).then(|| share(s.house_match, n)),
+        house_unchecked: (form != Form::MadeUpNumber).then(|| share(s.house - s.house_numbered, n)),
         house_within_100m: (ref_ok && form != Form::MadeUpNumber).then(|| share(s.house_close, s.with_ref)),
         house_over_10km: (ref_ok && form != Form::MadeUpNumber).then(|| share(s.house_far, s.with_ref)),
         country_checked: s.country_checked,
@@ -253,6 +258,7 @@ pub(super) fn by_country(
                 counted: s.counted,
                 answered: s.answered(),
                 house_level: s.house,
+                house_match: Some(s.house_match),
                 with_reference: s.with_ref,
                 answered_with_reference: s.answered_ref,
                 within_100m: s.within(100.0),
@@ -272,6 +278,7 @@ pub(super) fn by_country(
             rows: s.counted,
             answered: share(s.answered(), s.counted),
             house_level: share(s.house, s.counted),
+            house_match: (form != Form::MadeUpNumber).then(|| share(s.house_match, s.counted)),
             house_within_100m: (enough(s.with_ref) && form != Form::MadeUpNumber)
                 .then(|| share(s.house_close, s.with_ref)),
             house_over_10km: (enough(s.with_ref) && form != Form::MadeUpNumber).then(|| share(s.house_far, s.with_ref)),

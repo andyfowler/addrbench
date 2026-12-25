@@ -288,6 +288,9 @@ fn accuracy(out: &mut String, r: &Report, b: &BatchInfo) {
     t.row("no match", col(&|a| pct_of(a, a.no_match)));
     t.row("errors", col(&|a| pct_of(a, a.errors)));
     t.row("claims house level", col(&|a| pct_of(a, a.house_level)));
+    let share = |a: &Accuracy, s: Option<f64>| s.map_or_else(|| "-".into(), |s| pct_of(a, s));
+    t.row("    house match", col(&|a| share(a, a.house_match)));
+    t.row("    number not checked", col(&|a| share(a, a.house_unchecked)));
     if line.iter().flatten().any(|a| a.house_same_number.is_some()) {
         t.row("    with the number sent", col(&|a| opt_pct(a.house_same_number)));
     }
@@ -400,7 +403,7 @@ fn by_country(out: &mut String, r: &Report, b: &BatchInfo) {
     let mut order: Vec<(&str, u64)> = countries.into_iter().collect();
     order.sort_by(|a, b| b.1.cmp(&a.1).then(a.0.cmp(b.0)));
     let has_ref = b.reference != "none";
-    let what = if has_ref { "answered / within 100 m" } else { "answered / claims house level" };
+    let what = if has_ref { "answered / within 100 m" } else { "answered / house match" };
     wrap_into(
         out,
         "BY COUNTRY   ",
@@ -419,7 +422,7 @@ fn by_country(out: &mut String, r: &Report, b: &BatchInfo) {
             cells.push(match rows.iter().find(|c| c.country == *country && c.system == *name) {
                 None => "-".into(),
                 Some(c) if has_ref => format!("{} / {}", pct(c.answered), opt_pct(c.within_100m)),
-                Some(c) => format!("{} / {}", pct(c.answered), pct(c.house_level)),
+                Some(c) => format!("{} / {}", pct(c.answered), opt_pct(c.house_match)),
             });
         }
         t.row(&format!("  {country}"), cells);

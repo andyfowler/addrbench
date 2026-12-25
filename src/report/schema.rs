@@ -256,8 +256,15 @@ pub struct Accuracy {
     pub errors: f64,
     /// Shares of `counted` by claimed level (answered rows only; they sum to `answered`).
     pub levels: BTreeMap<String, f64>,
-    /// Claims house level (address, parcel or interpolated).
+    /// Claims house level (address, parcel or interpolated), with any number.
     pub house_level: f64,
+    /// Of `counted`: claims house level, and not for another house number than the one sent. An
+    /// answer whose number cannot be compared counts. `null` for `made-up-number`.
+    #[serde(default)]
+    pub house_match: Option<f64>,
+    /// Those that cannot be compared: no number was found in the address, or none came back.
+    #[serde(default)]
+    pub house_unchecked: Option<f64>,
     #[serde(default)]
     pub house_within_100m: Option<f64>,
     #[serde(default)]
@@ -323,6 +330,8 @@ pub struct CountryAccuracy {
     pub answered: f64,
     pub house_level: f64,
     #[serde(default)]
+    pub house_match: Option<f64>,
+    #[serde(default)]
     pub house_within_100m: Option<f64>,
     #[serde(default)]
     pub house_over_10km: Option<f64>,
@@ -344,6 +353,9 @@ pub struct CountryCounts {
     pub counted: u64,
     pub answered: u64,
     pub house_level: u64,
+    /// `null` in a report from before it was counted.
+    #[serde(default)]
+    pub house_match: Option<u64>,
     /// Counted rows with a trusted reference point, and those of them answered.
     pub with_reference: u64,
     pub answered_with_reference: u64,

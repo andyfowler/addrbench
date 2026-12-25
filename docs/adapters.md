@@ -92,7 +92,7 @@ All the conditions in a `when` must match. A condition can be:
 
 ### House numbers and countries
 
-Set `housenumber` so addrbench can check that the geocoder returned the number it was asked for. If the number only appears at the start of the label, use `housenumber_in_label = true` instead.
+Set `housenumber` so addrbench can check that the geocoder returned the number it was asked for. If the number only appears at the start of the label, use `housenumber_in_label = true` instead. Without either, no number is checked, and every house-level answer counts as a house match.
 
 Set `country` to the result's two- or three-letter country code, so addrbench can spot answers in the wrong country. If you leave it out, addrbench tries a few common locations.
 

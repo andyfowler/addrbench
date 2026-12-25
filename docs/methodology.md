@@ -21,11 +21,15 @@ Addresses in countries a geocoder doesn't cover are not sent and don't count aga
 
 ## Accuracy
 
-The report keeps three questions separate, rather than blending them into one score.
+The report keeps four questions separate, rather than blending them into one score.
 
 **Did it answer?** Every request ends as a match, no match, HTTP error, timeout or unreadable response. "Answered" means a match.
 
 **How precise does it _claim_ to be?** Each geocoder's result types are mapped to a common scale: address, parcel, interpolated, street, locality, postcode, region, country or unknown. The first three are called *house level*. This is the geocoder's claim, so it is shown next to distance and never counted as accuracy. A result without a house number can't count as an address.
+
+**Was it the right house number?** If a geocoder is asked for 12 Main St and answers with 14 Main St, it found a house, but not the one it was asked for. A *house match* is a house-level answer, leaving out those that are clearly for another number. The report counts those with the broader matches. The rule is the same for every geocoder, and uses only the address sent and the number returned.
+
+Unclear cases stay in. 53 for 53A counts, and so does 12-16 for 14, or any number that appears in the address other than its postcode. So does an answer that can't be checked, because addrbench found no number in the address or the geocoder didn't return one. The text report shows how many weren't checked. A different number isn't always a different place, so distance is measured as usual.
 
 **How close was it?** This is the distance from the answer to the source's own coordinates, so it is only available for `atp` and `fsq`. Those coordinates can be wrong too.
 
@@ -34,7 +38,7 @@ The report keeps three questions separate, rather than blending them into one sc
 | Within 10 m, 100 m, 1 km | Share of all addresses with an answer that close. No answer counts as a miss. |
 | Answered, within 100 m | The same, counting only addresses that got an answer. |
 | p50, p95 | Half, or 95%, of answers were at least this close. |
-| House within 100 m | House-level answers within 100 m, as a share of all addresses. |
+| House within 100 m | House-level answers within 100 m, whatever their number, as a share of all addresses. |
 | House over 10 km | House-level answers more than 10 km away, as a share of all addresses. |
 | Wrong country | Share of answers in a different country from the source, where both are known. Not scored for `uspto`, whose country field is unreliable. |
 | Consistency | Share of answered addresses that landed within 100 m in every form sent. |
@@ -47,7 +51,7 @@ A *miss* is an address with no answer, or one more than 100 m away. The report l
 
 Some geocoders return a confident answer for a house that doesn't exist. To test for this, addrbench adds 100,000 to the house number and sends the address again. The same addresses are used for every geocoder, and only from sources whose addresses can appear in reports.
 
-The report gives the share answered at house level with any number, and the share that repeated the made-up number back. Lower is better for both.
+The report gives the share answered at house level with any number, and the share that repeated the made-up number back. Lower is better for both. A real house nearby still counts against the geocoder here, because it was presented as the house that was asked for.
 
 This is just a stress test: addrbench can't be certain that a number doesn't exist.
 

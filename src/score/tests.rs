@@ -328,10 +328,35 @@ fn counts_a_number_after_the_street_as_sent() {
     let close = |x: f64, y: f64| assert!((x - y).abs() < 1e-9, "{x} != {y}");
     let line = acc("line");
     close(line.house_level, 1.0);
+    close(line.house_match.unwrap(), 1.0); // Route 66 too: no number was sent to compare
     close(line.house_same_number.unwrap(), 0.75); // k0, k1, k3; not Route 66
     let made_up = acc("made-up-number");
     assert_eq!((made_up.rows, made_up.counted, made_up.missing), (30, 30, 0)); // k2 has no made-up form
     close(made_up.made_up_echoed.unwrap(), 1.0);
+    assert_eq!(made_up.house_match, None);
+
+    // Another number's house is no house match: k0 is answered with the house two doors on. k1
+    // loses its suffix ("2" for "2/A"), k2 had no number, k3 is answered without one: all count.
+    // For a made-up number, the real house is still a house answer.
+    for (a, i) in answers.iter_mut().zip((0..40).flat_map(|i| std::iter::repeat_n(i, 1 + usize::from(i % 4 != 2)))) {
+        a.number = match i % 4 {
+            0 if a.form == Form::Line => Some((i + 3).to_string()),
+            2 => Some("102".into()),
+            3 => None,
+            _ => Some((i + 1).to_string()),
+        };
+    }
+    util::write_jsonl(&dir.join(files::ANSWERS), &answers).unwrap();
+    let report = super::build(&data, &["atp-after".into()], &[], "addrbench report --batch atp-after").unwrap();
+    let acc = |form: &str| report.accuracy.iter().find(|x| x.form == form).unwrap();
+    let line = acc("line");
+    close(line.house_level, 1.0);
+    close(line.house_match.unwrap(), 0.75);
+    close(line.house_unchecked.unwrap(), 0.5); // k2 and k3
+    close(line.house_within_100m.unwrap(), 1.0); // a distance, whatever the number
+    let matches: u64 = report.country_counts.iter().filter_map(|c| c.house_match).sum();
+    assert_eq!(matches, 30);
+    close(acc("made-up-number").made_up_at_house.unwrap(), 1.0);
     let _ = std::fs::remove_dir_all(&root);
 }
 
