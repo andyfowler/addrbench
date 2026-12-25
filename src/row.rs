@@ -9,7 +9,7 @@ use crate::thresholds::{MADE_UP_OFFSET, MADE_UP_SHARE};
 
 mod number;
 pub use number::NUMBER_AFTER;
-pub(crate) use number::norm_number;
+pub(crate) use number::{ascii_digit, digit_runs, norm_number, other_number, trim_zeros};
 
 /// A batch row. Every corpus parses to this; every adapter reads only this.
 ///
@@ -115,6 +115,22 @@ impl Row {
             out.push_str(&t);
         }
         out
+    }
+
+    /// The one-line form as sent, with the postcode taken out: the text to look for a house number in.
+    /// Only the last whole "2" is the postcode in "21 Example St, Dublin 2".
+    pub(crate) fn sent_without_postcode(&self) -> String {
+        let mut line = self.line(true);
+        let postcode = self.postcode.as_deref().map(str::trim).filter(|p| !p.is_empty());
+        let whole = |at: usize, p: &str| {
+            !line[..at].ends_with(char::is_alphanumeric) && !line[at + p.len()..].starts_with(char::is_alphanumeric)
+        };
+        if let Some(p) = postcode
+            && let Some((at, _)) = line.rmatch_indices(p).find(|(at, _)| whole(*at, p))
+        {
+            line.replace_range(at..at + p.len(), "");
+        }
+        line
     }
 
     /// The source's own one-line string, when it reads as one address (see `usable_full`).

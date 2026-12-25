@@ -115,6 +115,44 @@ fn paired_gains_losses_and_eligibility() {
     assert_eq!(a["house_over_10km"], 1. / 25.);
 }
 
+/// Another number's house is no gain over the street, and no match to keep.
+#[test]
+fn a_house_with_another_number_is_not_an_improvement() {
+    let c = Case::new("number");
+    // every answer is at the reference point; r1 to r3 differ: (level, number) in a, then in b
+    let changed = |i: usize| match i {
+        1 => [("address", "1"), ("address", "3")], // loses the number asked for
+        2 => [("street", ""), ("address", "9")],   // the street, then a neighbour
+        3 => [("address", "5"), ("address", "3")], // finds the number asked for
+        _ => [("address", "same"), ("address", "same")],
+    };
+    for (k, sys) in ["a", "b"].into_iter().enumerate() {
+        let dir = c.data.run("fixture", sys);
+        fs::create_dir_all(&dir).unwrap();
+        let answers: Vec<Value> = (0..25)
+            .map(|i| {
+                let (level, number) = changed(i)[k];
+                let number = if number == "same" { i.to_string() } else { number.to_string() };
+                json!({"id":format!("r{i}"),"form":"line","outcome":"match","level":level,"lat":40.,"lon":-71.,"country":"us",
+                    "number":(!number.is_empty()).then_some(number)})
+            })
+            .collect();
+        addrbench::util::write_jsonl(&dir.join("answers.jsonl"), &answers).unwrap();
+    }
+    c.run("compare a b --batch fixture").unwrap();
+    let out = c.data.report(&["fixture".into()]).join("compare-a-line-vs-b-line");
+    let ids = |file: &str| -> Vec<String> {
+        let text = fs::read_to_string(out.join(file)).unwrap();
+        text.lines().map(|l| serde_json::from_str::<Value>(l).unwrap()["id"].as_str().unwrap().to_string()).collect()
+    };
+    assert_eq!((ids("improved.jsonl"), ids("regressed.jsonl")), (vec!["r3".to_string()], vec!["r1".to_string()]));
+    assert_eq!(ids("changes.jsonl").len(), 3);
+    let summary: Value = serde_json::from_slice(&fs::read(out.join("compare.json")).unwrap()).unwrap();
+    let m = &summary["batches"][0]["metrics"];
+    assert_eq!((&m["house"]["gained"], &m["house"]["lost"]), (&json!(1), &json!(0)));
+    assert_eq!((&m["house_match"]["gained"], &m["house_match"]["lost"]), (&json!(1), &json!(1)));
+}
+
 #[test]
 fn resume_tracks_contents_and_version_before_appending() {
     let c = Case::new("resume");

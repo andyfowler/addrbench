@@ -72,11 +72,13 @@ impl Observation {
 }
 /// Whether a gain in the metric is for the worse: errors, a wrong country, a house far from the
 /// reference point, and, for a made-up number, a house answer at all. `None`: neither better nor
-/// worse (answering a made-up number).
+/// worse (answering a made-up number, or claiming a house whatever its number).
 fn adverse(metric: &str, made_up: bool) -> Option<bool> {
     match metric {
         "error" | "wrong_country" | "house_over_10km" | "echoed_number" => Some(true),
         "house" if made_up => Some(true),
+        // a house of any number: `house_match` and `within_100m` say whether it is for the better
+        "house" | "house_within_100m" => None,
         "answered" if made_up => None,
         _ => Some(false),
     }
@@ -169,6 +171,9 @@ fn compare(data: &Data, args: &CompareArgs, id: &str, out: &mut Files) -> Result
         count("answered", x.answered(), y.answered());
         count("error", x.outcome.is_error(), y.outcome.is_error());
         count("house", x.house(), y.house());
+        if f != Form::MadeUpNumber {
+            count("house_match", x.house_match(), y.house_match());
+        }
         if let (Some(p), Some(q)) = (before.wrong_country, after.wrong_country) {
             count("wrong_country", p, q);
         }
@@ -253,14 +258,14 @@ pub fn cmd(data: &Data, args: &CompareArgs) -> Result<()> {
     };
     let mut summaries: Vec<Summary> = Vec::new();
     let mut text = format!(
-        "{} ({}) → {} ({g})\nCounts on common rows. Gains in error, house_over_10km and wrong_country are adverse{}.\n",
+        "{} ({}) → {} ({g})\nCounts on common rows. Gains in error, house_over_10km and wrong_country are adverse{}\n",
         args.baseline,
         args.form,
         args.candidate,
         if args.form == Form::MadeUpNumber {
-            ", as are gains in house and echoed_number for made-up numbers"
+            ", as are gains in house and echoed_number for made-up numbers."
         } else {
-            ""
+            ".\nhouse and house_within_100m take a house of any number, so they count neither way."
         }
     );
     for id in &args.batch {
@@ -317,8 +322,9 @@ mod tests {
 
     #[test]
     fn a_mixed_row_is_a_regression() {
-        assert_eq!(verdict(&["house", "house_over_10km"], &[], false), Some(false));
-        assert_eq!(verdict(&["house"], &["error"], false), Some(true));
+        assert_eq!(verdict(&["house", "house_match", "house_over_10km"], &[], false), Some(false));
+        assert_eq!(verdict(&["house", "house_match"], &["error"], false), Some(true));
+        assert_eq!(verdict(&["house"], &[], false), None, "a house, but another number's");
         assert_eq!(verdict(&[], &["within_1km"], false), Some(false));
         assert_eq!(verdict(&["house"], &[], true), Some(false));
         assert_eq!(verdict(&["answered"], &[], true), None);
