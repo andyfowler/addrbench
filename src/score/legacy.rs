@@ -8,7 +8,7 @@ use std::collections::{BTreeSet, HashMap};
 use anyhow::{Context, Result};
 use serde::Deserialize;
 
-use super::{Cell, SystemRun, accuracy, agreement, miss, norm_number, other_number, speed};
+use super::{Answered, Cell, SystemRun, accuracy, agreement, miss, norm_number, other_house, speed};
 use crate::answer::{Level, Outcome};
 use crate::batch::{self, Manifest};
 use crate::machine::Machine;
@@ -157,19 +157,23 @@ fn read_answers(dir: &std::path::Path, rows: &[Row]) -> Result<Vec<(Form, Vec<Op
             };
             sent.map(|s| s == norm_number(got))
         });
-        let other_number = a.form != Form::MadeUpNumber
-            && a.level.is_some_and(Level::is_house)
-            && rows[i]
-                .number()
-                .zip(a.number.as_deref())
-                .is_some_and(|(sent, got)| other_number(&rows[i].sent_without_postcode(), sent, got));
+        let is_house = a.form != Form::MadeUpNumber && a.level.is_some_and(Level::is_house);
+        let other_house = is_house
+            .then(|| Answered {
+                number: a.number.as_deref(),
+                country: None,
+                label: None,
+                raw: None,
+                same_number: same_number == Some(true),
+            })
+            .and_then(|house| other_house(&rows[i], &house));
         by_form[slot].1[i] = Some(Cell {
             outcome: a.outcome,
             point,
             level: a.level,
             ms: a.ms,
             same_number,
-            other_number,
+            other_house,
             block_number: false,
             country: None,
             mutation_from_field: None,

@@ -20,8 +20,10 @@ struct Stats {
     outcomes: BTreeMap<Outcome, u64>,
     levels: BTreeMap<Level, u64>,
     house: u64,
-    /// Of those, the ones not for another house number.
+    /// Of those, the ones not clearly another house.
     house_match: u64,
+    /// Of those, the ones without a number to compare.
+    house_unchecked: u64,
     house_close: u64,
     house_far: u64,
     country_checked: u64,
@@ -109,6 +111,7 @@ fn stats(
             *s.levels.entry(cell.level.unwrap_or(Level::Unknown)).or_default() += 1;
             s.house += u64::from(cell.house());
             s.house_match += u64::from(cell.house_match());
+            s.house_unchecked += u64::from(cell.house_match() && cell.same_number.is_none());
             if cell.house()
                 && let Some(same) = cell.same_number
             {
@@ -164,7 +167,7 @@ pub(super) fn accuracy(
         levels: s.levels.iter().map(|(l, c)| (l.as_str().to_string(), share(*c, n))).collect(),
         house_level: share(s.house, n),
         house_match: (form != Form::MadeUpNumber).then(|| share(s.house_match, n)),
-        house_unchecked: (form != Form::MadeUpNumber).then(|| share(s.house - s.house_numbered, n)),
+        house_unchecked: (form != Form::MadeUpNumber).then(|| share(s.house_unchecked, n)),
         house_within_100m: (ref_ok && form != Form::MadeUpNumber).then(|| share(s.house_close, s.with_ref)),
         house_over_10km: (ref_ok && form != Form::MadeUpNumber).then(|| share(s.house_far, s.with_ref)),
         country_checked: s.country_checked,

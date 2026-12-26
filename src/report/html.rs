@@ -123,7 +123,7 @@ mod tests {
     use super::*;
     use crate::report::schema::{BatchInfo, CountryCounts, ExampleRow, Miss, SystemInfo};
 
-    /// The page's "House match" leaves out houses with another number than the one sent.
+    /// The page's "House match" leaves out houses that are clearly not the one asked for.
     #[test]
     fn the_page_counts_house_matches() {
         let report = Report {

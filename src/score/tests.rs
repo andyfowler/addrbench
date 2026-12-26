@@ -357,6 +357,17 @@ fn counts_a_number_after_the_street_as_sent() {
     let matches: u64 = report.country_counts.iter().filter_map(|c| c.house_match).sum();
     assert_eq!(matches, 30);
     close(acc("made-up-number").made_up_at_house.unwrap(), 1.0);
+
+    // Nor is a house in another country, whatever its number.
+    for a in answers.iter_mut().filter(|a| a.form == Form::Line && a.number.is_none()) {
+        a.country = Some("FR".into());
+    }
+    util::write_jsonl(&dir.join(files::ANSWERS), &answers).unwrap();
+    let report = super::build(&data, &["atp-after".into()], &[], "addrbench report --batch atp-after").unwrap();
+    let line = report.accuracy.iter().find(|x| x.form == "line").unwrap();
+    close(line.house_level, 1.0);
+    close(line.house_match.unwrap(), 0.5);
+    close(line.house_unchecked.unwrap(), 0.25); // k2: k3 is no match any more
     let _ = std::fs::remove_dir_all(&root);
 }
 

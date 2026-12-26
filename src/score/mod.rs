@@ -11,6 +11,7 @@ mod blocks;
 pub mod compare;
 #[cfg(test)]
 mod legacy;
+mod other_house;
 mod speed;
 #[cfg(test)]
 mod tests;
@@ -30,8 +31,9 @@ use crate::report::schema::{
     Accuracy, BatchInfo, CountryAccuracy, CountryCounts, CountryRows, ExampleRow, Latency, Miss, MissFile, PairedForms,
     Report, RunInfo, SCHEMA, SetAside, SpeedRate, SpeedSummary, SystemInfo,
 };
-use crate::row::{Form, Row, norm_number, other_number};
+use crate::row::{Form, Row, norm_number};
 use crate::util;
+use other_house::{Answered, OtherHouse, other_house};
 
 /// Rows shown of each open batch.
 const EXAMPLE_ROWS: usize = 8;
@@ -127,8 +129,8 @@ pub(crate) struct Cell {
     pub ms: f64,
     /// The answer's house number against the one sent: `None` when the answer carries none.
     pub same_number: Option<bool>,
-    /// A house answer, and its number is clearly another house's ([`other_number`]).
-    pub other_number: bool,
+    /// A house answer that is clearly not the house asked for, and why.
+    pub other_house: Option<OtherHouse>,
     /// Not the same number, but its leading parts: a Japanese chōme and block without the
     /// building ([`blocks`]).
     pub block_number: bool,
@@ -152,9 +154,9 @@ impl Cell {
     pub fn house(&self) -> bool {
         self.answered() && self.level.is_some_and(Level::is_house)
     }
-    /// A house answer that is not for another house number.
+    /// A house answer that is not clearly another house.
     pub fn house_match(&self) -> bool {
-        self.house() && !self.other_number
+        self.house() && self.other_house.is_none()
     }
 }
 
@@ -656,22 +658,28 @@ fn read_answers(
                 None => {}
             }
         }
-        let other_number = same_number == Some(false)
-            && a.form != Form::MadeUpNumber
-            && a.level.is_some_and(Level::is_house)
-            && numbers.is_some_and(|(sent, got)| other_number(&rows[i].sent_without_postcode(), sent, got));
         let country = a
             .country
             .as_deref()
             .and_then(crate::country::code)
             .or_else(|| serde_json::from_str::<RawCountry>(a.raw?.get()).ok()?.code());
+        let is_house = a.form != Form::MadeUpNumber && a.level.is_some_and(Level::is_house);
+        let other_house = is_house
+            .then(|| Answered {
+                number: a.number.as_deref(),
+                country,
+                label: a.label.as_deref(),
+                raw: a.raw.map(|r| r.get()),
+                same_number: same_number == Some(true) || block_number,
+            })
+            .and_then(|house| other_house(&rows[i], &house));
         by_form[slot].1[i] = Some(Cell {
             outcome: a.outcome,
             point,
             level: a.level,
             ms: a.ms,
             same_number,
-            other_number,
+            other_house,
             block_number,
             country,
             mutation_from_field: a.mutation.map(|m| m.from_field),
