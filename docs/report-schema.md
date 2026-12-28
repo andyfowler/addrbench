@@ -58,7 +58,7 @@ Each entry has a `batch`, `system` and `form`. Unless noted, shares are of `coun
 | `answered`, `no_match`, `errors` | Share with each result |
 | `outcomes` | The same in more detail: `match`, `no_match`, `http_error`, `timeout`, `parse_error` |
 | `levels`, `house_level` | Share at each level of precision, and at house level |
-| `house_match` | Share at house level, leaving out answers clearly for a different house number than the one sent. `null` for `made-up-number`. |
+| `house_match` | Share at house level, leaving out answers clearly for a different house: another number, or another country. `null` for `made-up-number`. |
 | `house_unchecked` | The part of `house_match` whose number couldn't be compared, because none was found in the address or none was returned |
 | `house_same_number` | Share at house level with the house number that was sent |
 | `with_reference` | Number of scored addresses with trusted coordinates |
@@ -142,7 +142,7 @@ Each metric counts addresses: `rows` compared, how many were true for the `basel
 | --- | --- |
 | `answered`, `error` | The geocoder found a match, or returned an error |
 | `house` | The answer was at house level, with any number |
-| `house_match` | The answer was at house level, and not clearly for a different house number. Not given for made-up numbers. |
+| `house_match` | The answer was at house level, and not clearly for a different house. Not given for made-up numbers. |
 | `within_100m`, `within_1km` | The answer was that close |
 | `house_within_100m`, `house_over_10km` | A house-level answer was that close, or that far away |
 | `wrong_country` | The answer was in the wrong country |

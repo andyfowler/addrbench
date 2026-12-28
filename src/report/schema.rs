@@ -258,11 +258,11 @@ pub struct Accuracy {
     pub levels: BTreeMap<String, f64>,
     /// Claims house level (address, parcel or interpolated), with any number.
     pub house_level: f64,
-    /// Of `counted`: claims house level, and not for another house number than the one sent. An
-    /// answer whose number cannot be compared counts. `null` for `made-up-number`.
+    /// Of `counted`: claims house level, and is not clearly another house: by its number, or by being in
+    /// another country than the source gives. An answer that cannot be checked counts. `null` for `made-up-number`.
     #[serde(default)]
     pub house_match: Option<f64>,
-    /// Those that cannot be compared: no number was found in the address, or none came back.
+    /// Of `house_match`, those whose number cannot be compared: no number was found in the address, or none came back.
     #[serde(default)]
     pub house_unchecked: Option<f64>,
     #[serde(default)]

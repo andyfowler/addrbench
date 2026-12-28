@@ -276,10 +276,10 @@ function tabs(draw) {
 const BY_DISTANCE = [['var(--o1)', 'Within 100 m', 'p100'], ['var(--o2)', '100 m to 1 km', 'near'], ['var(--o3)', 'Over 1 km', 'far'], ['var(--hatch)', 'No answer', 'none']];
 const BY_MATCH = [['var(--h1)', 'House match', 'house'], ['var(--h2)', 'Broader match', 'broader'], ['var(--hatch)', 'No answer', 'noAnswer']];
 const LOCATED_TIP = 'These sources publish a location for each address. The distance from that location to each answer is measured.';
-const CLAIMED_TIP = 'These sources publish no location, so there is no distance to measure. The bars show the match each geocoder reports. A house with a different number from the one sent is a broader match.';
+const CLAIMED_TIP = 'These sources publish no location, so there is no distance to measure. The bars show the match each geocoder reports. A house with a different number, or in a different country, is a broader match.';
 const ANY_TIP = 'Any result counts every answer, near or far. It needs no location to check against, so all sources are included' +
   (LEFT.length ? ` but ${listed(LEFT)}, which not every geocoder has results for.` : '.');
-const ALL_TIP = 'Not every source publishes a location, so there is no distance to measure. The bars show the match each geocoder reports. A house with a different number from the one sent is a broader match.';
+const ALL_TIP = 'Not every source publishes a location, so there is no distance to measure. The bars show the match each geocoder reports. A house with a different number, or in a different country, is a broader match.';
 const swatch = (o) => h('i.sw', { 'aria-hidden': true, style: `background:${o[0]}` });
 const key = (measured) => h('ul.legend', (measured ? BY_DISTANCE : BY_MATCH).map((o) => h('li', swatch(o), o[1])));
 function stack(r, { measured = true, thin, name = '' } = {}) {

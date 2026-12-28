@@ -335,7 +335,7 @@ const UNIT: &[&str] = &[
 ];
 
 /// Floor words written after their number ("2 этаж"): the number before one is a floor.
-const FLOOR_AFTER: &[&str] = &[
+pub(super) const FLOOR_AFTER: &[&str] = &[
     "этаж",
     "эт",
     "етаж",
@@ -385,7 +385,7 @@ const MARKERS: &[&str] = &[
 ];
 
 /// Endings of an ordinal (`1er`, `2nd`, `3º`, `2-й`), which is not a house number.
-const ORDINAL: &[&str] =
+pub(super) const ORDINAL: &[&str] =
     &["st", "nd", "rd", "th", "er", "e", "ème", "eme", "º", "ª", "°", "-й", "-я", "-го", "-ий", "-е"];
 
 /// Punctuation taken off both ends of a word before it is looked up.
@@ -393,7 +393,7 @@ const PUNCT: &[char] = &['.', ',', ':', ';', '(', ')', '"', '\'', '„', '“', 
 
 static ROAD_SET: LazyLock<HashSet<&str>> = LazyLock::new(|| ROAD.iter().copied().collect());
 static TYPE_SET: LazyLock<HashSet<&str>> = LazyLock::new(|| ROAD.iter().chain(STREET_TYPE).copied().collect());
-static UNIT_SET: LazyLock<HashSet<&str>> = LazyLock::new(|| UNIT.iter().copied().collect());
+pub(super) static UNIT_SET: LazyLock<HashSet<&str>> = LazyLock::new(|| UNIT.iter().copied().collect());
 
 /// A house number for comparing: lower case, letters and digits only, no leading zeros
 /// ("85-42" and "8542", "0401" and "401" are the same number; "242A" and "242" are not).
@@ -462,6 +462,10 @@ pub(crate) fn digit_runs(n: &str) -> Vec<String> {
         out.push(trim_zeros(cur));
     }
     out
+}
+
+pub(super) fn is_digit(c: char) -> bool {
+    ascii_digit(c).is_some()
 }
 
 pub(crate) fn ascii_digit(c: char) -> Option<char> {
@@ -841,7 +845,7 @@ fn digit_led(t: &str) -> bool {
 }
 
 /// A word lower-cased with punctuation off its ends.
-fn bare(t: &str) -> String {
+pub(super) fn bare(t: &str) -> String {
     t.trim_matches(PUNCT).to_lowercase()
 }
 

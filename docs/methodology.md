@@ -27,9 +27,15 @@ The report keeps four questions separate, rather than blending them into one sco
 
 **How precise does it _claim_ to be?** Each geocoder's result types are mapped to a common scale: address, parcel, interpolated, street, locality, postcode, region, country or unknown. The first three are called *house level*. This is the geocoder's claim, so it is shown next to distance and never counted as accuracy. A result without a house number can't count as an address.
 
-**Was it the right house number?** If a geocoder is asked for 12 Main St and answers with 14 Main St, it found a house, but not the one it was asked for. A *house match* is a house-level answer, leaving out those that are clearly for another number. The report counts those with the broader matches. The rule is the same for every geocoder, and uses only the address sent and the number returned.
+**Was it the right house?** If a geocoder is asked for 12 Main St and answers with 14 Main St, it found a house, but not the one it was asked for. A *house match* is a house-level answer, leaving out those that are clearly for another house. The report counts those with the broader matches. An answer is for another house when:
 
-Unclear cases stay in. 53 for 53A counts, and so does 12-16 for 14, or any number that appears in the address other than its postcode. So does an answer that can't be checked, because addrbench found no number in the address or the geocoder didn't return one. The text report shows how many weren't checked. A different number isn't always a different place, so distance is measured as usual.
+- Its number isn't the one in the address.
+- Its number is in the address, but only as a floor, unit, kilometer or postcode. For "3rd Floor, 37 Example Esplanade", 3 Example Esplanade is the wrong house.
+- It's in a different country from the source. Territories count as part of their country.
+
+The rule is the same for every geocoder, and uses only the address sent and the answer.
+
+Unclear cases stay in. 53 for 53A counts, and so does 12-16 for 14, or 46B for "Unit 46B Sample Road", which has no other number that could be the house. A kilometer or unit counts if the answer writes it that way too. Since sources sometimes get the country wrong, a house in another country counts if the address names that country, or has the same postcode and town as the answer. So does an answer that can't be checked, because addrbench found no number in the address or the geocoder didn't return one. The text report shows how many numbers weren't checked. A different number isn't always a different place, so distance is measured as usual.
 
 **How close was it?** This is the distance from the answer to the source's own coordinates, so it is only available for `atp` and `fsq`. Those coordinates can be wrong too.
 
