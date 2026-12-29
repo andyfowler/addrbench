@@ -1,4 +1,4 @@
-//! Whether a house-level answer is clearly not the house asked for, from the address sent and the
+//! Whether a house-level answer is clearly not the house asked for, from the source's row and the
 //! answer alone. One rule for every geocoder; what is unclear stays a match.
 
 use serde_json::Value;
@@ -6,6 +6,7 @@ use serde_json::Value;
 use super::blocks;
 use crate::country;
 use crate::row::{Row, contains_words, digit_runs, norm_number, not_a_house_number, other_number};
+use crate::thresholds::FAR_HOUSE_M;
 
 /// Why an answer is another house's.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -16,6 +17,9 @@ pub(crate) enum OtherHouse {
     NotANumber,
     /// It is in another country than the source gives.
     Country,
+    /// It is over [`FAR_HOUSE_M`] from the source's own point, and not on the street and in the
+    /// postcode sent.
+    Far,
 }
 
 /// A house-level answer as far as this rule reads it.
@@ -27,6 +31,8 @@ pub(crate) struct Answered<'a> {
     pub raw: Option<&'a str>,
     /// The number is the one sent, or a Japanese one's leading parts.
     pub same_number: bool,
+    /// Metres to the source's own point, where it has one that is trusted.
+    pub distance: Option<f64>,
 }
 
 pub(crate) fn other_house(row: &Row, a: &Answered) -> Option<OtherHouse> {
@@ -49,7 +55,10 @@ pub(crate) fn other_house(row: &Row, a: &Answered) -> Option<OtherHouse> {
             }
         }
     }
-    a.other_country(row).then_some(OtherHouse::Country)
+    if a.other_country(row) {
+        return Some(OtherHouse::Country);
+    }
+    (a.distance.is_some_and(|d| d > FAR_HOUSE_M) && !a.same_street(row)).then_some(OtherHouse::Far)
 }
 
 impl Answered<'_> {
@@ -76,6 +85,41 @@ impl Answered<'_> {
             let line = row.line(true);
             !country::named_in(&line, got) && !self.same_place(row, &line)
         }
+    }
+
+    /// On the street and in the postcode sent: the source's point is then the likelier one to be wrong.
+    fn same_street(&self, row: &Row) -> bool {
+        let country = row.country.as_deref();
+        let sent = code(row.postcode.as_deref().unwrap_or_default(), country);
+        if sent.chars().count() < 3 {
+            return false;
+        }
+        let (mut codes, mut names) = (Vec::new(), Vec::new());
+        if let Some(raw) = self.raw() {
+            fields(&raw, "", &mut codes, &mut Vec::new());
+            streets(&raw, "", &mut names);
+        }
+        let label = self.label.unwrap_or_default();
+        let in_label = || {
+            let number = words(self.number.unwrap_or_default());
+            let label: Vec<String> = words(label).into_iter().filter(|w| !number.contains(w)).collect();
+            label.contains(&sent) || label.windows(2).any(|w| w.concat() == sent)
+        };
+        if !codes.iter().any(|c| code(c, country) == sent) && !in_label() {
+            return false;
+        }
+        if names.is_empty() {
+            // The label's part with the number, or those on either side when the number stands alone.
+            let number = digit_runs(self.number.unwrap_or_default());
+            let parts: Vec<&str> = label.split(',').collect();
+            let at = parts.iter().position(|p| number.iter().all(|n| digit_runs(p).contains(n)));
+            if let Some(at) = at.filter(|_| !number.is_empty()) {
+                let alone = !words(parts[at]).iter().any(|w| w.chars().all(char::is_alphabetic));
+                let near = if alone { at.saturating_sub(1)..parts.len().min(at + 2) } else { at..at + 1 };
+                names.extend(parts[near].iter().map(|p| p.to_string()));
+            }
+        }
+        names.iter().any(|name| shares_a_name(name, &row.street))
     }
 
     fn same_place(&self, row: &Row, line: &str) -> bool {
@@ -111,6 +155,99 @@ impl Answered<'_> {
     }
 }
 
+/// Words that many streets share, so that one of them alone does not make it the same street.
+const COMMON: &[&str] = &[
+    "street",
+    "road",
+    "avenue",
+    "drive",
+    "lane",
+    "close",
+    "court",
+    "place",
+    "square",
+    "terrace",
+    "crescent",
+    "way",
+    "boulevard",
+    "parade",
+    "gardens",
+    "grove",
+    "highway",
+    "parkway",
+    "circle",
+    "north",
+    "south",
+    "east",
+    "west",
+    "northeast",
+    "northwest",
+    "southeast",
+    "southwest",
+    "the",
+    "and",
+    "rue",
+    "chemin",
+    "route",
+    "calle",
+    "avenida",
+    "carrera",
+    "avda",
+    "via",
+    "viale",
+    "piazza",
+    "strasse",
+    "straße",
+    "platz",
+    "weg",
+    "allee",
+    "del",
+    "della",
+    "delle",
+    "des",
+    "rua",
+    "estrada",
+    "unit",
+    "suite",
+];
+
+fn words(s: &str) -> Vec<String> {
+    s.split(|c: char| !c.is_alphanumeric()).filter(|w| !w.is_empty()).map(str::to_lowercase).collect()
+}
+
+/// A postcode to compare: letters and digits only, and a ZIP code without its extension.
+fn code(s: &str, country: Option<&str>) -> String {
+    let all = words(s).concat();
+    if country == Some("US") { all.chars().take(5).collect() } else { all }
+}
+
+/// Whether a word of the street's name in `answer` is in `sent`, on its own or as part of a longer
+/// one ("Voorbeeld" and "Voorbeeldstraat").
+fn shares_a_name(answer: &str, sent: &str) -> bool {
+    let sent = words(sent);
+    // A short word can be part of another by chance, but not where words are written together.
+    let long = |w: &str| w.chars().count() >= 4 || w.chars().any(|c| c >= '\u{2e80}');
+    words(answer)
+        .iter()
+        .filter(|w| w.chars().count() >= 3 && w.chars().all(char::is_alphabetic) && !COMMON.contains(&w.as_str()))
+        .any(|w| {
+            sent.iter().any(|s| {
+                let either = long(w) && long(s) && !COMMON.contains(&s.as_str());
+                s == w || long(w) && s.contains(w.as_str()) || either && w.contains(s.as_str())
+            })
+        })
+}
+
+/// The streets among an answer's saved fields, by the fields' names.
+fn streets(raw: &Value, key: &str, out: &mut Vec<String>) {
+    match raw {
+        Value::Object(o) => o.iter().for_each(|(k, v)| streets(v, k, out)),
+        Value::Array(a) => a.iter().for_each(|v| streets(v, key, out)),
+        Value::String(s) if matches!(key.rsplit('.').next(), Some("street" | "road")) => out.push(s.clone()),
+        _ => {}
+    }
+}
+
 /// The postcodes and town names among an answer's saved fields, by the fields' names.
 fn fields(raw: &Value, key: &str, codes: &mut Vec<String>, places: &mut Vec<String>) {
     match raw {
@@ -143,7 +280,14 @@ mod tests {
     fn check(row: &Row, number: &str, country: &'static str, label: &str, raw: Option<&str>) -> Option<OtherHouse> {
         other_house(
             row,
-            &Answered { number: Some(number), country: Some(country), label: Some(label), raw, same_number: false },
+            &Answered {
+                number: Some(number),
+                country: Some(country),
+                label: Some(label),
+                raw,
+                same_number: false,
+                distance: None,
+            },
         )
     }
 
@@ -167,6 +311,53 @@ mod tests {
         let mut r = row("5 Example Road", "Leeds", "", "GB");
         r.corpus = "uspto".into();
         assert_eq!(check(&r, "5", "US", "5 Example Rd, Leeds", None), None);
+    }
+
+    #[test]
+    fn a_house_far_from_the_sources_point() {
+        let r = row("5 Example Road", "Leeds", "", "GB");
+        let at = |distance| {
+            let (number, label) = (Some("5"), Some("5 Example Road, Leeds"));
+            other_house(&r, &Answered { number, country: Some("GB"), label, raw: None, same_number: true, distance })
+        };
+        assert_eq!(at(Some(1_000.0)), None);
+        assert_eq!(at(Some(1_000.1)), Some(OtherHouse::Far));
+        // no point to measure from
+        assert_eq!(at(None), None);
+    }
+
+    #[test]
+    fn a_far_house_on_the_street_and_in_the_postcode_sent() {
+        let far = |r: &Row, label: &str, raw: Option<&str>| {
+            let country = r.country.as_deref().and_then(country::code);
+            let a = Answered {
+                number: Some("5"),
+                country,
+                label: Some(label),
+                raw,
+                same_number: true,
+                distance: Some(3_000.0),
+            };
+            other_house(r, &a) == Some(OtherHouse::Far)
+        };
+        let r = row("5 Sample Road", "Leeds", "ZZ28 7ZZ", "GB");
+        assert!(!far(&r, "5 Sample Rd, Leeds, ZZ28 7ZZ", None));
+        assert!(!far(&r, "5, Sample Road, Leeds, ZZ287ZZ", None));
+        assert!(!far(&r, "Sample Road, 5, ZZ28 7ZZ Leeds", None));
+        assert!(far(&r, "5 Sample Road, Leeds", None));
+        assert!(far(&r, "5 Sample Road, Leeds, ZZ28 9ZZ", None));
+        // another street, though both are roads, or it is named after the town
+        assert!(far(&r, "5 Example Road, Leeds, ZZ28 7ZZ", None));
+        assert!(far(&r, "5 Leeds Road, ZZ28 7ZZ", None));
+        // from the saved fields
+        let raw = r#"{"address":{"road":"Sample Road","postcode":"ZZ28 7ZZ"}}"#;
+        assert!(!far(&r, "Sample Works", Some(raw)));
+        let r = row("5 Sample Road", "Sampletown", "00000-1234", "US");
+        assert!(!far(&r, "5 Sample Rd, Sampletown, GA 00000", None));
+        // no postcode to compare
+        assert!(far(&row("5 Sample Road", "Leeds", "", "GB"), "5 Sample Road, Leeds, ZZ28 7ZZ", None));
+        let r = row("示例路5号", "示例市", "999999", "CN");
+        assert!(!far(&r, "示例市示例路5号 999999", Some(r#"{"street":"示例路","postcode":"999999"}"#)));
     }
 
     #[test]

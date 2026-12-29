@@ -105,22 +105,22 @@ struct Files {
     regressed: JsonlWriter,
     changes: JsonlWriter,
 }
-fn load(data: &Data, id: &str, name: &str, rows: &[Row], digest: &str) -> Result<SystemRun> {
+fn load(data: &Data, id: &str, name: &str, manifest: &Manifest, rows: &[Row], digest: &str) -> Result<SystemRun> {
     let dir = data.run(id, name);
     let meta = read_meta(&dir)?;
     let expected_cfg = verify(&dir, meta.as_ref(), digest)?;
     let info = system_info(name, meta.as_ref());
     let index = row_index(rows);
     ensure!(index.len() == rows.len(), "duplicate row IDs in {id}");
-    let answers = read_answers(&dir, rows, &index, expected_cfg.as_deref())?;
+    let answers = read_answers(&dir, manifest, rows, &index, expected_cfg.as_deref())?;
     Ok(SystemRun { info, dir, answers, speed: None, expected_cfg })
 }
 
 fn compare(data: &Data, args: &CompareArgs, id: &str, out: &mut Files) -> Result<Summary> {
     let (m, rows) = batch::load(data, id)?;
     let digest = identity::batch_hash(&m, &rows)?;
-    let a = load(data, id, &args.baseline, &rows, &digest)?;
-    let b = load(data, id, &args.candidate, &rows, &digest)?;
+    let a = load(data, id, &args.baseline, &m, &rows, &digest)?;
+    let b = load(data, id, &args.candidate, &m, &rows, &digest)?;
     let (f, g) = (args.form, args.candidate_form.unwrap_or(args.form));
     if f == Form::MadeUpNumber {
         ensure!(
