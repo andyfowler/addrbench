@@ -391,7 +391,7 @@ pub(super) const ORDINAL: &[&str] =
 /// Punctuation taken off both ends of a word before it is looked up.
 const PUNCT: &[char] = &['.', ',', ':', ';', '(', ')', '"', '\'', '„', '“', '”', '«', '»'];
 
-static ROAD_SET: LazyLock<HashSet<&str>> = LazyLock::new(|| ROAD.iter().copied().collect());
+pub(super) static ROAD_SET: LazyLock<HashSet<&str>> = LazyLock::new(|| ROAD.iter().copied().collect());
 static TYPE_SET: LazyLock<HashSet<&str>> = LazyLock::new(|| ROAD.iter().chain(STREET_TYPE).copied().collect());
 pub(super) static UNIT_SET: LazyLock<HashSet<&str>> = LazyLock::new(|| UNIT.iter().copied().collect());
 
@@ -413,7 +413,6 @@ pub(crate) fn norm_number(n: &str) -> String {
 pub(crate) fn other_number(line: &str, sent: &str, got: &str) -> bool {
     let (l, s, g) = (digit_runs(line), digit_runs(sent), digit_runs(got));
     let within = |a: &[String], b: &[String]| a.iter().all(|p| b.contains(p));
-    let overlap = || matches!((span(sent), span(got)), (Some(a), Some(b)) if a.0 <= b.1 && b.0 <= a.1);
     let ordinal = sent.trim_start_matches(|c: char| c.is_ascii_digit()).to_lowercase();
     !(s.is_empty()
         || g.is_empty()
@@ -422,7 +421,12 @@ pub(crate) fn other_number(line: &str, sent: &str, got: &str) -> bool {
         || !within(&s, &l)
         || within(&g, &l)
         || within(&s, &g)
-        || overlap())
+        || in_one_range(sent, got))
+}
+
+/// Whether two numbers, one or both a range, take in the same house: "12-16" and "14".
+pub(super) fn in_one_range(a: &str, b: &str) -> bool {
+    matches!((span(a), span(b)), (Some(a), Some(b)) if a.0 <= b.1 && b.0 <= a.1)
 }
 
 /// The widest range read as one: "554-700" is, "5-201" (unit 5 of 201) is not.

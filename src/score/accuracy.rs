@@ -111,7 +111,7 @@ fn stats(
             *s.levels.entry(cell.level.unwrap_or(Level::Unknown)).or_default() += 1;
             s.house += u64::from(cell.house());
             s.house_match += u64::from(cell.house_match());
-            s.house_unchecked += u64::from(cell.house_match() && cell.same_number.is_none());
+            s.house_unchecked += u64::from(cell.house_match() && cell.unchecked);
             if cell.house()
                 && let Some(same) = cell.same_number
             {

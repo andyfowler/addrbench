@@ -174,6 +174,7 @@ fn read_answers(dir: &std::path::Path, manifest: &Manifest, rows: &[Row]) -> Res
             level: a.level,
             ms: a.ms,
             same_number,
+            unchecked: same_number.is_none(),
             other_house,
             block_number: false,
             country: None,

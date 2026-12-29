@@ -1,7 +1,10 @@
 //! What each number in an address stands for, to tell a house found by the wrong one: "3rd Floor,
 //! 37 Example Esplanade" answered with 3 Example Esplanade.
 
-use super::number::{FLOOR_AFTER, ORDINAL, UNIT_SET, bare, digit_runs, is_digit};
+use std::ops::Range;
+
+use super::number::{FLOOR_AFTER, ORDINAL, ROAD_SET, UNIT_SET, bare, digit_runs, in_one_range, is_digit, norm_number};
+use super::{Row, contains_words};
 
 /// Unit words that a house number can follow just as well ("Building 28, Sample Road"), or that
 /// mean something else in another language ("of", "as").
@@ -44,8 +47,71 @@ const NUMBER_WORD: &[&str] = &["no", "nr", "n", "nº", "n°", "№", "num"];
 const KM: &[&str] =
     &["km", "kms", "kilometer", "kilometre", "kilómetro", "kilometro", "quilômetro", "quilometro", "км"];
 
+/// Words before the number of a building, a plot, a district, a road or a post office box that
+/// [`UNIT_SET`] and [`ROAD_SET`] leave out.
+const PLACE: &[&str] = &[
+    "building",
+    "bldg",
+    "ed",
+    "tower",
+    "block",
+    "blk",
+    "kiosk",
+    "tenancy",
+    "stall",
+    "stand",
+    "gate",
+    "terminal",
+    "basement",
+    "lot",
+    "plot",
+    "parcela",
+    "survey",
+    "phase",
+    "part",
+    "sector",
+    "sec",
+    "section",
+    "seksyen",
+    "quadra",
+    "qd",
+    "zone",
+    "zona",
+    "khu",
+    "group",
+    "tổ",
+    "to",
+    "road",
+    "rd",
+    "hiway",
+    "nationale",
+    "départementale",
+    "territoriale",
+    "prov",
+    "rn",
+    "lane",
+    "jalan",
+    "jl",
+    "jln",
+    "soi",
+    "box",
+    "bx",
+    "gpo",
+    "postale",
+    "casilla",
+];
+
+/// Words after the number of a road ("1230. Sokak", "Example-ro 38-gil", "5 de Mayo") or of a plot.
+const NAME_AFTER: &[&str] = &["sokak", "sok", "sk", "gil", "beon-gil", "de", "hrsz"];
+
+/// "Sin número": the address says that it has none.
+const UNNUMBERED: &str = "s/n";
+
 /// The fewest digits of a postcode's number that count: "One Example St, SW1A 1AA" can be house 1.
 const POSTCODE_DIGITS: usize = 3;
+
+/// The most digits of a house number.
+const HOUSE_DIGITS: usize = 5;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 enum Role {
@@ -72,12 +138,12 @@ pub(crate) fn not_a_house_number<'a>(
     got: &str,
     texts: impl IntoIterator<Item = &'a str>,
 ) -> bool {
-    let numbers = roles(line, postcode, country);
+    let all = numbers(line, postcode, country);
     let got_runs = digit_runs(got);
     let mut found = Vec::new();
     for g in &got_runs {
         let before = found.len();
-        found.extend(numbers.iter().filter(|(n, _)| n == g).map(|(_, r)| *r));
+        found.extend(all.iter().filter(|n| n.digits == *g).map(|n| n.role));
         if found.len() == before {
             return false; // not in the line: another check's concern
         }
@@ -85,19 +151,119 @@ pub(crate) fn not_a_house_number<'a>(
     if found.is_empty() || found.iter().any(|r| matches!(r, Role::House | Role::PostcodePart)) {
         return false;
     }
-    if found.contains(&Role::Unit) && !numbers.iter().any(|(_, r)| *r == Role::House) {
+    if found.contains(&Role::Unit) && !all.iter().any(|n| n.role == Role::House) {
         return false;
     }
     let as_asked = |text: &str| {
-        let mut written = roles(text, None, country);
-        written.retain(|(n, _)| got_runs.contains(n));
-        !written.is_empty() && written.iter().all(|(_, r)| matches!(r, Role::Unit | Role::Km) && found.contains(r))
+        let mut written = numbers(text, None, country);
+        written.retain(|n| got_runs.contains(&n.digits));
+        !written.is_empty()
+            && written.iter().all(|n| matches!(n.role, Role::Unit | Role::Km) && found.contains(&n.role))
     };
     !(as_asked(got) || texts.into_iter().any(as_asked))
 }
 
-/// Every number in `s`, leading zeros dropped, and what it stands for.
-fn roles(s: &str, postcode: Option<&str>, country: Option<&str>) -> Vec<(String, Role)> {
+/// Whether `got`, the number a geocoder answered with, is one of the numbers in the address. There
+/// is no need to tell which one is the house's, so this also works where [`Row::number`] finds none
+/// ("Example House, 37 Sample Road"). `None` when none of them is likely to be, or `got` is no number.
+pub(crate) fn in_the_address(row: &Row, got: &str) -> Option<bool> {
+    let line = row.line(true);
+    let got_runs = digit_runs(got);
+    let numbers = numbers(&line, row.postcode.as_deref(), row.country.as_deref());
+    if got_runs.is_empty() {
+        return None;
+    }
+    if numbers.iter().any(|n| got_runs.contains(&n.digits)) {
+        return Some(true);
+    }
+    let low = line.to_lowercase();
+    let apart = |c: Option<char>| !c.is_some_and(char::is_alphanumeric);
+    if low
+        .match_indices(UNNUMBERED)
+        .any(|(i, s)| apart(low[..i].chars().next_back()) && apart(low[i + s.len()..].chars().next()))
+    {
+        return None;
+    }
+    let likely = |i: &usize| likely_the_house(row, &line, &numbers[*i], i + 1 == numbers.len());
+    let mut likely = (0..numbers.len()).filter(likely).peekable();
+    likely.peek()?;
+    // "12-16" takes in 14, and "85-42" is 8542
+    Some(likely.any(|i| {
+        let n = &numbers[i];
+        let whole = match numbers.get(i + 1) {
+            Some(m) if matches!(line[n.at.end..m.at.start].trim(), "-" | "–" | "to") => {
+                format!("{}-{}", n.digits, m.digits)
+            }
+            _ => n.digits.clone(),
+        };
+        norm_number(&whole) == norm_number(got) || in_one_range(&whole, got)
+    }))
+}
+
+/// Whether the number `n` of `line` is likely the house's, `last` when no other follows it.
+fn likely_the_house(row: &Row, line: &str, n: &Number, last: bool) -> bool {
+    let (before, after) = (&line[..n.at.start], &line[n.at.end..]);
+    let length = line[n.at.clone()].chars().count();
+    let next = After::read(after);
+    let ending = next.glued.as_str();
+    if n.role != Role::House || length > HOUSE_DIGITS || ending == "f" || ORDINAL.contains(&ending) {
+        return false;
+    }
+    // "Av. Ejemplo 0" has no number
+    if n.digits == "0" || NAME_AFTER.contains(&ending) || ending.is_empty() && NAME_AFTER.contains(&next.word.as_str())
+    {
+        return false;
+    }
+    // Part of a code or of a longer number: "USJ21", "N-323", "Shop 1075-1076", "2.58". Chinese and
+    // Japanese have no spaces.
+    let marker = |w: &str| NUMBER_WORD.contains(&w);
+    let (_, glued) = last_word(before);
+    let code = glued.ends_with(|c| c < '\u{2e80}') && !(marker(&glued) && glued != "n");
+    // A unit in Singapore, a house in Mexico
+    let hash = before.trim_end().ends_with('#');
+    let joined = |by: char, to: fn(char) -> bool| before.strip_suffix(by).is_some_and(|b| b.ends_with(to));
+    let decimal = joined('.', is_digit) || after.strip_prefix('.').is_some_and(|a| a.starts_with(is_digit));
+    if code || hash || decimal || joined('-', char::is_alphanumeric) {
+        return false;
+    }
+    let (mut head, mut marked) = (before, false);
+    let word = loop {
+        let (rest, word) = last_word(head.trim_end_matches([' ', '.', ':', '#', '№', '-', 'º', '°', '\u{a0}']));
+        if !marker(&word) {
+            break word;
+        }
+        (head, marked) = (rest, true);
+    };
+    let w = word.as_str();
+    let names = ROAD_SET.contains(w) || UNIT_SET.contains(w) || ALSO.contains(&w) || PLACE.contains(&w);
+    let letter = w.chars().count() == 1 && w.chars().all(char::is_alphabetic);
+    // "Dublin 2"
+    let town = || row.city.as_deref().is_some_and(|c| contains_words(c, w));
+    // Thailand numbers the side streets of a road: "Example Road 62", "Example 62"
+    let side_street = row.country.as_deref() == Some("TH") && !marked && !w.is_empty();
+    if names || letter || side_street || town() {
+        return false;
+    }
+    match row.postcode.as_deref().map(str::trim).filter(|p| !p.is_empty()) {
+        // given twice
+        Some(p) => length < POSTCODE_DIGITS || norm_number(p) != n.digits,
+        // not told apart by the source: "4350, Sampletown", but not "148 Sample Road"
+        None => {
+            let alone = after.trim_start().starts_with(',') || after.trim().is_empty();
+            marked || !last || length < POSTCODE_DIGITS || length == POSTCODE_DIGITS && !alone
+        }
+    }
+}
+
+/// A number in a text: its digits, leading zeros dropped, where it stands and what for.
+struct Number {
+    digits: String,
+    at: Range<usize>,
+    role: Role,
+}
+
+/// Every number in `s`.
+fn numbers(s: &str, postcode: Option<&str>, country: Option<&str>) -> Vec<Number> {
     let postcode = postcode.map(str::trim).filter(|p| !p.is_empty()).and_then(|p| {
         // The last whole one, but not where a house number would start the line.
         let whole = |at: usize| {
@@ -105,19 +271,19 @@ fn roles(s: &str, postcode: Option<&str>, country: Option<&str>) -> Vec<(String,
         };
         s.rmatch_indices(p).map(|(at, _)| at).find(|at| whole(*at)).filter(|at| *at > 0).map(|at| at..at + p.len())
     });
-    let mut out: Vec<(String, Role)> = Vec::new();
+    let mut out: Vec<Number> = Vec::new();
     let mut at = 0;
     while let Some(i) = s[at..].find(is_digit).map(|i| at + i) {
         let end = s[i..].find(|c| !is_digit(c)).map_or(s.len(), |n| i + n);
         let digits = digit_runs(&s[i..end]).pop().unwrap_or_default();
         let role = if postcode.as_ref().is_some_and(|p| p.start <= i && end <= p.end) {
             if digits.len() >= POSTCODE_DIGITS { Role::Postcode } else { Role::PostcodePart }
-        } else if out.last().is_some_and(|(_, r)| *r == Role::Km) && matches!(&s[at..i], "." | "," | "+") {
+        } else if out.last().is_some_and(|n| n.role == Role::Km) && matches!(&s[at..i], "." | "," | "+") {
             Role::Km // "km 12.5"
         } else {
             role(&s[..i], &s[end..], country)
         };
-        out.push((digits, role));
+        out.push(Number { digits, at: i..end, role });
         at = end;
     }
     out
@@ -272,6 +438,70 @@ mod tests {
         ] {
             assert!(!not(line, got), "{line} {got}");
         }
+    }
+
+    #[test]
+    fn a_number_that_is_not_in_the_address() {
+        let row = |line: &str| -> Row {
+            let row = serde_json::json!({
+                "id": "lei:1", "corpus": "lei", "source": "s", "source_id": "1", "street": "", "full": line
+            });
+            serde_json::from_value(row).unwrap()
+        };
+        let found = |line: &str, city: &str, postcode: &str, got: &str| {
+            in_the_address(&Row { city: Some(city.into()), postcode: Some(postcode.into()), ..row(line) }, got)
+        };
+        for (line, got) in [
+            ("Example House, 37 Sample Road", "50"),
+            ("Example House, 12-16 Sample Road", "18"),
+            ("Example House, 85-42 Sample Road", "8510"),
+            ("5th Floor, Example House 28, Sample Road", "37"),
+            ("No. 1234, Sample Road", "50"),
+            ("Örnek Mah. Deneme Cad. No37", "50"),
+            ("示例大厦, 示例路37号", "50"),
+        ] {
+            assert_eq!(found(line, "", "", got), Some(false), "{line} {got}");
+        }
+        for (line, got) in [
+            ("Example House, 37 Sample Road", "37A"),
+            ("Example House, 37 Sample Road", ""),
+            ("Example House, 12-16 Sample Road", "14"),
+            ("Example House, 12 - 16 Sample Road", "14"),
+            ("Example House, 12 to 16 Sample Road", "14"),
+            ("Example House, 85-42 Sample Road", "8542"),
+            // no number, or none that is likely the house's
+            ("Example House, Sample Road", "50"),
+            ("One Example Plaza, Suite 300", "1"),
+            ("3rd Floor, Example House, Sample Road", "50"),
+            ("13F Example House, Sample Road", "50"),
+            ("Shop 1075-1076 Example Centre, Sample Road", "50"),
+            ("Example Centre 2.58, Sample Road", "50"),
+            ("11/F Example House, Sample Road", "50"),
+            ("#05-12 Example Centre, Sample Road", "50"),
+            ("Building 4, Example Park, Sample Road", "50"),
+            ("Example Services, A 28, Sampletown", "50"),
+            ("Example Services, XY21, Sampletown", "50"),
+            ("Example Services, PO Box 28, Sampletown", "50"),
+            ("Plaza Ejemplo 64 s/n, Villa Ejemplo", "50"),
+            ("Plaza Ejemplo 0, Villa Ejemplo", "50"),
+            ("Plaza 5 de Mayo, Villa Ejemplo", "50"),
+            ("Örnek Mah. 1230. Sokak, Deneme", "50"),
+            ("Example-ro 38-gil, Sample-gu", "50"),
+        ] {
+            assert_ne!(found(line, "", "", got), Some(false), "{line} {got}");
+        }
+        // a side street, where they are numbered after the road
+        assert_eq!(
+            in_the_address(&Row { country: Some("TH".into()), ..row("Example 62, Sample District") }, "50"),
+            None
+        );
+        // the town's own number
+        assert_eq!(found("Example House, Sample Road, Sampletown 2", "Sampletown", "", "50"), None);
+        // a postcode that the source gives twice, or not at all
+        assert_eq!(found("Example House, Sample Road, 0000, Sampletown 0000", "", "0000", "50"), None);
+        assert_eq!(found("Example House, Sample Road, 1234, Sampletown", "", "", "50"), None);
+        assert_eq!(found("Example House, Sample Road, 123, Sampletown", "", "", "50"), None);
+        assert_eq!(found("Example House, 123 Sample Road, Sampletown", "", "", "50"), Some(false));
     }
 
     #[test]

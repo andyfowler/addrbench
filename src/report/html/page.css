@@ -1,11 +1,11 @@
 /* Colours: geocoders (page.js) tell geocoders apart; white to slate says how close an answer is,
    to the source's location or to another geocoder's answer;
-   sand says which match a geocoder reports, where there is no location to check; hatching is no
-   answer and nothing else. */
+   sand says which match a geocoder reports, where there is no location to check, and coral that it
+   is a doubtful one; hatching is no answer and nothing else. */
 :root{color-scheme:dark;
   --page:#0d1117;--surface:#161b22;--raise:#1f262f;--line:#2b323c;--edge:#4c5664;
   --ink:#eef1f5;--ink2:#a5afbc;--link:#8593a6;--track:#212832;--nd:#1b2129;--ndl:#333c47;
-  --o1:#f4f6fb;--o2:#9aa8c0;--o3:#556580;--h1:#dcc79c;--h2:#8f7a50;
+  --o1:#f4f6fb;--o2:#9aa8c0;--o3:#556580;--h1:#dcc79c;--h2:#8f7a50;--h3:#dc8a90;
   --hatch:repeating-linear-gradient(125deg,#1a2028 0 3px,#66727f 3px 5px);
   --sans:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
   --code:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
@@ -95,11 +95,16 @@ th button:hover{color:var(--ink)}th[aria-sort] button{color:var(--ink);font-weig
 tr.click{cursor:pointer}tr.click:hover{background:var(--raise)}
 td.flat{font-weight:600}
 td.sunk,.ct tr:not(.grow)>td[colspan]{background:var(--page);padding:18px}
+/* what a row opens to is as wide as the panel, even where the list is wider */
+.ct>.tw{container-type:inline-size}.ct tr:not(.grow)>td[colspan]>div{position:sticky;left:18px;max-width:calc(100cqw - 36px)}
 .publisher{margin-bottom:10px}
 .grow td{padding:26px 12px 8px;border-bottom:1px solid var(--edge)}
 tbody>.grow:first-child td{padding-top:20px}
 .ck{display:flex;flex-wrap:wrap;row-gap:6px;align-items:center;font-size:14px}.ck b{font-weight:600}.ck .legend{margin-left:24px}
 .cell{display:grid;grid-template-columns:minmax(60px,1fr) 42px;gap:8px;align-items:center}.cell .num{text-align:right}
+/* from six geocoders on, tighter, so that seven fit on a desktop screen */
+.ct>.tw>table:has(>thead th:nth-child(8)) .cell{grid-template-columns:minmax(34px,50px) 42px}
+.ct>.tw>table:has(>thead th:nth-child(8))>*>tr>:not([colspan]){padding-left:8px;padding-right:8px}
 table.mx{width:auto;border-collapse:separate;border-spacing:3px;margin:0 0 14px -3px}
 .mx th,.mx td{border:0;padding:0;vertical-align:middle}.mx thead th,.mx thead td{padding:0 4px 8px;text-align:center}
 .mx tbody th{padding-right:22px;color:var(--ink)}.mx thead th{color:var(--ink)}
@@ -130,10 +135,10 @@ table.g td{vertical-align:middle;padding-top:11px;padding-bottom:11px}table.g th
 .stk:hover{filter:brightness(1.12)}
 .out{table-layout:fixed;font-size:17px}
 .out th,.out td{padding:13px 0;text-align:right;vertical-align:middle}.out tbody tr:last-child>*{border-bottom:0}
-.out thead th{font-size:13px;white-space:nowrap;padding:0 0 10px}.out thead td{padding:0}
+.out thead th{font-size:13px;vertical-align:bottom;padding:0 0 10px}.out thead td{padding:0}.out thead th:nth-child(n+3){padding-left:14px}
 .out th:first-child{width:17.5%;text-align:left}.out th:nth-child(2),.out .vis{text-align:left}
-.out thead :nth-child(3){width:14%}.out thead :nth-child(4){width:12.5%}.out thead :nth-child(n+5){width:11%}
-.out.any thead :nth-child(3){width:11%}.out.any thead :nth-child(4){width:12.5%}.out.any thead :nth-child(5){width:13.5%}
+.out thead :nth-child(3){width:13%}.out thead :nth-child(4){width:12.5%}.out thead :nth-child(5){width:12.5%}.out thead :nth-child(n+6){width:10%}
+.out.any thead :nth-child(3){width:10%}.out.any thead :nth-child(4){width:12%}.out.any thead :nth-child(5){width:13%}.out.any thead :nth-child(6){width:13.5%}
 .out.links thead tr>:last-child{width:10%}
 .out tbody th{color:var(--ink);font-weight:600;font-size:17px;line-height:1.35}
 .out .n{display:block;font-size:12.5px;font-weight:400;color:var(--ink2);margin-top:2px}.out .sys+.n,.out .go+.n{margin-left:18px}
@@ -172,7 +177,8 @@ summary>.ln{font-weight:600}details.q .in .ln{grid-template-columns:220px 1fr 52
 
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
 /* no room for the Results buttons: the names are links too */
-@media(max-width:1080px){.out .to,.out.links thead tr>:last-child{display:none}.out.links th:first-child{width:180px}}
+@media(max-width:1080px){.out .to,.out.links thead tr>:last-child{display:none}.out.links th:first-child{width:180px}
+  td .out th:first-child{width:150px}.out.any thead :nth-child(3){width:90px}}
 @media(max-width:760px){
   html{scroll-padding-top:60px}.wrap{padding:0 16px}h1{font-size:26px}
   .top .wrap{gap:14px}.logo{font-size:17px}.hero{padding:26px 0}
@@ -185,12 +191,12 @@ summary>.ln{font-weight:600}details.q .in .ln{grid-template-columns:220px 1fr 52
   .out tbody tr{display:grid;grid-template-columns:repeat(4,auto);justify-content:space-between;gap:10px 8px;padding:14px 0;border-bottom:1px solid var(--line)}
   .out tbody tr:last-child{border:0}.out tbody tr>*{border:0;padding:0;text-align:left;width:auto!important}
   .out tbody th,.out .vis{grid-column:1/-1}.out tbody th{display:flex;justify-content:space-between;align-items:baseline}
-  .out .n{margin:0!important}.out .pad{display:none}.out .num,.out .p0,td .out .p0{font-size:16px;line-height:1.35}
+  .out .n{margin:0!important}.out .num,.out .p0,td .out .p0{font-size:16px;line-height:1.35}
   .ml{display:block;font-size:11.5px;font-weight:400;color:var(--ink2);white-space:nowrap}.ml .sw{width:9px;height:9px;margin-right:4px;vertical-align:0}
   td .out tbody tr{grid-template-columns:1fr 1fr}
-  .ct tr:not(.grow)>td[colspan]>div{position:sticky;left:18px;width:calc(100vw - 98px)}
   .lh{display:none}.lr{grid-template-columns:repeat(var(--n),1fr)}.lr .t{grid-column:1/-1}.lr.only{padding-left:0}
   .v{text-align:left}.v::before{content:attr(data-s);display:block;font-weight:400;font-size:11px;color:var(--ink2)}
   .ln,details.q .in .ln{grid-template-columns:1fr 52px;gap:4px 12px}.tr{grid-column:1/-1;grid-row:2}
   details.q>.in{padding-left:0}table.g{min-width:max(100%,calc(120px + var(--k)*128px))}
 }
+@media(max-width:460px){.out.house tbody tr{grid-template-columns:1fr 1fr}}

@@ -93,7 +93,7 @@ const listed = (ks) => new Intl.ListFormat('en-GB').format(names(ks));
 const HERO = SHARED.some((k) => !FIRST.includes(k)) ? SHARED : FIRST;
 
 // counts per source, country and geocoder, in the order html.rs writes them
-const FIELDS = ['n', 'answered', 'house', 'ref', 'refAnswered', 'd100', 'd1k', 'd10k', 'wrong'];
+const FIELDS = ['n', 'answered', 'level', 'house', 'ref', 'refAnswered', 'd100', 'd1k', 'd10k', 'wrong'];
 const CUBE = {};
 for (const [batch, system, country, ...values] of D.counts) {
   if (batch == null || system == null) continue;
@@ -116,7 +116,7 @@ function result(sys, ks, cc) {
     p100: of(r.d100, r.ref), p1k: of(r.d1k, r.ref), near: of(r.d1k - r.d100, r.ref), far: of(r.refAnswered - r.d1k, r.ref),
     none: of(r.ref - r.refAnswered, r.ref), over10: of(r.refAnswered - r.d10k, r.ref),
     // shares of all addresses
-    any: of(r.answered, r.n), house: of(r.house, r.n), broader: of(r.answered - r.house, r.n),
+    any: of(r.answered, r.n), house: of(r.house, r.n), broader: of(r.answered - r.level, r.n), doubtful: of(r.level - r.house, r.n),
     noAnswer: of(r.n - r.answered, r.n), wrong: of(r.wrong, r.n),
   };
 }
@@ -274,12 +274,12 @@ function tabs(draw) {
 /* ---------- outcomes: the bar, its key and the table ---------- */
 // [colour, name, share in a result()]; hatching means no answer and nothing else
 const BY_DISTANCE = [['var(--o1)', 'Within 100 m', 'p100'], ['var(--o2)', '100 m to 1 km', 'near'], ['var(--o3)', 'Over 1 km', 'far'], ['var(--hatch)', 'No answer', 'none']];
-const BY_MATCH = [['var(--h1)', 'House match', 'house'], ['var(--h2)', 'Broader match', 'broader'], ['var(--hatch)', 'No answer', 'noAnswer']];
+const BY_MATCH = [['var(--h1)', 'House match', 'house'], ['var(--h2)', 'Broader match', 'broader'], ['var(--h3)', 'Doubtful match', 'doubtful'], ['var(--hatch)', 'No answer', 'noAnswer']];
 const LOCATED_TIP = 'These sources publish a location for each address. The distance from that location to each answer is measured.';
-const CLAIMED_TIP = 'These sources publish no location, so there is no distance to measure. The bars show the match each geocoder reports. A house with a different number, or in a different country, is a broader match.';
+const CLAIMED_TIP = 'These sources publish no location, so there is no distance to measure. The bars show the match each geocoder reports. A house with a different number, or in a different country, is a doubtful match.';
 const ANY_TIP = 'Any result counts every answer, near or far. It needs no location to check against, so all sources are included' +
   (LEFT.length ? ` but ${listed(LEFT)}, which not every geocoder has results for.` : '.');
-const ALL_TIP = 'Not every source publishes a location, so there is no distance to measure. The bars show the match each geocoder reports. A house with a different number, in a different country, or over 1 km from the source\'s location (unless its street and postcode match), is a broader match.';
+const ALL_TIP = 'Not every source publishes a location, so there is no distance to measure. The bars show the match each geocoder reports. A house with a different number, in a different country, or over 1 km from the source\'s location (unless its street and postcode match), is a doubtful match.';
 const swatch = (o) => h('i.sw', { 'aria-hidden': true, style: `background:${o[0]}` });
 const key = (measured) => h('ul.legend', (measured ? BY_DISTANCE : BY_MATCH).map((o) => h('li', swatch(o), o[1])));
 function stack(r, { measured = true, thin, name = '' } = {}) {
@@ -292,7 +292,7 @@ function stack(r, { measured = true, thin, name = '' } = {}) {
 // rows: {name, label: the name as text, r: a result, why: what to say when there is none,
 // href: the row's own report, where there is one}
 // kind: 'dist' distance from the source, 'house' the match reported, 'any' any result, then the match reported
-const COLUMNS = { dist: BY_DISTANCE, house: [BY_MATCH[0], BY_MATCH[1], null, BY_MATCH[2]], any: [[null, 'Any result', 'any'], ...BY_MATCH] };
+const COLUMNS = { dist: BY_DISTANCE, house: BY_MATCH, any: [[null, 'Any result', 'any'], ...BY_MATCH] };
 const kindOf = (ks) => (ks.every((k) => SRC[k].located) ? 'dist' : 'house');
 function outcomes(rows, kind, first, tip) {
   const measured = kind === 'dist';
@@ -301,13 +301,13 @@ function outcomes(rows, kind, first, tip) {
   return h('table.out.' + kind + (links ? '.links' : ''),
     h('thead', h('tr', h('th', { scope: 'col' }, first),
       h('th', { scope: 'col' }, measured ? 'Distance from source' : 'Reported match', info(tip || { dist: LOCATED_TIP, house: CLAIMED_TIP, any: ANY_TIP }[kind])),
-      COLUMNS[kind].map((o) => (o ? h('th', { scope: 'col' }, head(o)) : h('td'))), links && h('td'))),
+      COLUMNS[kind].map((o) => h('th', { scope: 'col' }, head(o))), links && h('td'))),
     h('tbody', rows.map(({ name, label, r, why, under, href }) => {
       const n = measured ? r.ref : r.n;
       const enough = n >= MIN;
       return h('tr', h('th', { scope: 'row' }, name, h('span.n', !n ? why || 'No addresses' : under || addresses(n))),
         h('td.vis', enough ? stack(r, { measured, name: label }) : n > 0 && h('span.n', 'Too few addresses to score')),
-        COLUMNS[kind].map((o, i) => (o ? h('td.num.p' + i, h('span.ml', head(o)), enough ? pc1(r[o[2]]) : '–') : h('td.pad'))),
+        COLUMNS[kind].map((o, i) => h('td.num.p' + i, h('span.ml', head(o)), enough ? pc1(r[o[2]]) : '–')),
         links && h('td.to', h('a.btn', { href, 'aria-label': `${label} results` }, 'Results →')));
     })));
 }
@@ -649,6 +649,7 @@ const SCORES = [ // name, value, format, better: 1 high, -1 low, 0 neither; sour
   ['Within 1 km', of('p1k'), pc, 1, LOCATED],
   ['Within 100 m, no postcode', (sys, ks) => weighted(ks, sys, (a) => a.within_m?.['100'], (a) => a.with_reference, 'line-nopostcode'), pc, 1, LOCATED],
   ['House match', of('house'), pc, 0, ORDER],
+  ['Doubtful match', of('doubtful'), pc1, -1, ORDER],
   ['No answer', (sys, ks) => of(kindOf(ks) === 'dist' ? 'none' : 'noAnswer')(sys, ks), pc, -1, ORDER],
   ['Failed requests', (sys, ks) => weighted(ks, sys, (a) => a.errors, (a) => a.counted), pc1, -1, ORDER],
   ['Over 10 km off', of('over10'), pc1, -1, LOCATED],
