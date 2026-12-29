@@ -368,6 +368,19 @@ fn counts_a_number_after_the_street_as_sent() {
     close(line.house_level, 1.0);
     close(line.house_match.unwrap(), 0.5);
     close(line.house_unchecked.unwrap(), 0.25); // k2: k3 is no match any more
+
+    // Nor is one over 1 km from the source's own point: k2 moves 1.1 km away.
+    for (a, row) in answers.iter_mut().filter(|a| a.form == Form::Line).zip(&rows).filter(|(_, r)| r.number().is_none())
+    {
+        a.lat = Some(row.lat.unwrap() + 1_100.0 / M_PER_DEG);
+    }
+    util::write_jsonl(&dir.join(files::ANSWERS), &answers).unwrap();
+    let report = super::build(&data, &["atp-after".into()], &[], "addrbench report --batch atp-after").unwrap();
+    let line = report.accuracy.iter().find(|x| x.form == "line").unwrap();
+    close(line.house_level, 1.0);
+    close(line.house_match.unwrap(), 0.25);
+    close(line.house_unchecked.unwrap(), 0.0);
+    close(line.within_m.as_ref().unwrap()["1000"], 0.75);
     let _ = std::fs::remove_dir_all(&root);
 }
 

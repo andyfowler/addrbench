@@ -74,7 +74,7 @@ pub(super) fn build(data: &Data, batches: &[String], systems: &[String], command
                     machine = s.machine.clone();
                 }
             }
-            let answers = read_answers(&dir, &rows)?;
+            let answers = read_answers(&dir, &manifest, &rows)?;
             runs.push(SystemRun { info, dir, answers, speed, expected_cfg: None });
         }
 
@@ -130,7 +130,7 @@ fn score_batch(report: &mut Report, manifest: &Manifest, rows: &[Row], runs: &[S
     Ok(())
 }
 
-fn read_answers(dir: &std::path::Path, rows: &[Row]) -> Result<Vec<(Form, Vec<Option<Cell>>)>> {
+fn read_answers(dir: &std::path::Path, manifest: &Manifest, rows: &[Row]) -> Result<Vec<(Form, Vec<Option<Cell>>)>> {
     let path = dir.join(files::ANSWERS);
     if !path.is_file() {
         return Ok(Vec::new());
@@ -165,6 +165,7 @@ fn read_answers(dir: &std::path::Path, rows: &[Row]) -> Result<Vec<(Form, Vec<Op
                 label: None,
                 raw: None,
                 same_number: same_number == Some(true),
+                distance: super::reference(manifest, &rows[i]).zip(point).map(|(p, q)| util::haversine_m(p, q)),
             })
             .and_then(|house| other_house(&rows[i], &house));
         by_form[slot].1[i] = Some(Cell {

@@ -32,10 +32,11 @@ The report keeps four questions separate, rather than blending them into one sco
 - Its number isn't the one in the address.
 - Its number is in the address, but only as a floor, unit, kilometer or postcode. For "3rd Floor, 37 Example Esplanade", 3 Example Esplanade is the wrong house.
 - It's in a different country from the source. Territories count as part of their country.
+- It's more than 1 km from the source's own coordinates, unless it's on the right street and in the right postcode. Only `atp` and `fsq` have coordinates, so addresses from other sources skip this check.
 
-The rule is the same for every geocoder, and uses only the address sent and the answer.
+The rule is the same for every geocoder, and uses only the source's own data and the answer.
 
-Unclear cases stay in. 53 for 53A counts, and so does 12-16 for 14, or 46B for "Unit 46B Sample Road", which has no other number that could be the house. A kilometer or unit counts if the answer writes it that way too. Since sources sometimes get the country wrong, a house in another country counts if the address names that country, or has the same postcode and town as the answer. So does an answer that can't be checked, because addrbench found no number in the address or the geocoder didn't return one. The text report shows how many numbers weren't checked. A different number isn't always a different place, so distance is measured as usual.
+Unclear cases stay in. 53 for 53A counts, and so does 12-16 for 14, or 46B for "Unit 46B Sample Road", which has no other number that could be the house. A kilometer or unit counts if the answer writes it that way too. Since sources sometimes get the country wrong, a house in another country counts if the address names that country, or has the same postcode and town as the answer. So does an answer that can't be checked, because addrbench found no number in the address or the geocoder didn't return one. The text report shows how many numbers weren't checked. A source's coordinates are sometimes wrong too. That's why a distant house still counts when its postcode is the one sent and its street name is in the address, but the 1 km check still drops some houses that were right. None of these checks change the distance figures.
 
 **How close was it?** This is the distance from the answer to the source's own coordinates, so it is only available for `atp` and `fsq`. Those coordinates can be wrong too.
 

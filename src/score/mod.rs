@@ -327,7 +327,7 @@ fn score_runs(
 /// One run: its answers read, every figure of it, its misses.jsonl written; then its answers
 /// are let go.
 fn score_run(manifest: &Manifest, rows: &[Row], index: &HashMap<&str, usize>, run: &mut SystemRun) -> Result<Scored> {
-    run.answers = read_answers(&run.dir, rows, index, run.expected_cfg.as_deref())?;
+    run.answers = read_answers(&run.dir, manifest, rows, index, run.expected_cfg.as_deref())?;
     let primary = run.primary().map(|(f, _)| f);
     let mut primary_latency = (None, None);
     let mut accuracy = Vec::new();
@@ -596,6 +596,7 @@ fn verify(dir: &Path, meta: Option<&RunMeta>, digest: &str) -> Result<Option<Str
 /// a time; only the [`Cell`]s are kept.
 fn read_answers(
     dir: &Path,
+    manifest: &Manifest,
     rows: &[Row],
     index: &HashMap<&str, usize>,
     expected: Option<&str>,
@@ -671,6 +672,7 @@ fn read_answers(
                 label: a.label.as_deref(),
                 raw: a.raw.map(|r| r.get()),
                 same_number: same_number == Some(true) || block_number,
+                distance: reference(manifest, &rows[i]).zip(point).map(|(p, q)| util::haversine_m(p, q)),
             })
             .and_then(|house| other_house(&rows[i], &house));
         by_form[slot].1[i] = Some(Cell {

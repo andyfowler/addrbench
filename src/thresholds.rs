@@ -8,6 +8,9 @@ pub const CDF_M: [u32; 7] = [10, 25, 50, 100, 250, 1000, 5000];
 pub const MIN_GROUP: usize = 20;
 /// Two answers agree when within this many metres.
 pub const AGREE_M: f64 = 100.0;
+/// A house farther than this from the source's own point is not a house match, unless its
+/// street and postcode are the ones sent.
+pub const FAR_HOUSE_M: f64 = 1_000.0;
 
 /// A rate holds when p99 latency is at most this ...
 pub const HELD_P99_MS: f64 = 100.0;
