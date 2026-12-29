@@ -27,7 +27,7 @@ The report keeps four questions separate, rather than blending them into one sco
 
 **How precise does it _claim_ to be?** Each geocoder's result types are mapped to a common scale: address, parcel, interpolated, street, locality, postcode, region, country or unknown. The first three are called *house level*. This is the geocoder's claim, so it is shown next to distance and never counted as accuracy. A result without a house number can't count as an address.
 
-**Was it the right house?** If a geocoder is asked for 12 Main St and answers with 14 Main St, it found a house, but not the one it was asked for. A *house match* is a house-level answer, leaving out those that are clearly for another house. The report shows those as *doubtful addresses*. An answer is for another house when:
+**Was it the right house?** If a geocoder is asked for 12 Main St and answers with 14 Main St, it found a house, but not the one it was asked for. A *house match* is a house-level answer, leaving out those that are clearly for another house. The report shows those as *doubtful matches*. An answer is for another house when:
 
 - Its number isn't in the address.
 - Its number is in the address, but only as a floor, unit, kilometer or postcode. For "3rd Floor, 37 Example Esplanade", 3 Example Esplanade is the wrong house.

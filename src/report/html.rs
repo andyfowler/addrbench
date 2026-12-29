@@ -125,7 +125,7 @@ mod tests {
     use crate::report::schema::{BatchInfo, CountryCounts, ExampleRow, Miss, SystemInfo};
 
     /// The page's "House match" leaves out houses that are clearly not the one asked for: those are
-    /// its "Doubtful addresses", the rest of the house level.
+    /// its "Doubtful match", the rest of the house level.
     #[test]
     fn the_page_counts_house_matches() {
         let report = Report {

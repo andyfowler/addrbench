@@ -274,12 +274,12 @@ function tabs(draw) {
 /* ---------- outcomes: the bar, its key and the table ---------- */
 // [colour, name, share in a result()]; hatching means no answer and nothing else
 const BY_DISTANCE = [['var(--o1)', 'Within 100 m', 'p100'], ['var(--o2)', '100 m to 1 km', 'near'], ['var(--o3)', 'Over 1 km', 'far'], ['var(--hatch)', 'No answer', 'none']];
-const BY_MATCH = [['var(--h1)', 'House match', 'house'], ['var(--h2)', 'Broader match', 'broader'], ['var(--h3)', 'Doubtful addresses', 'doubtful'], ['var(--hatch)', 'No answer', 'noAnswer']];
+const BY_MATCH = [['var(--h1)', 'House match', 'house'], ['var(--h2)', 'Broader match', 'broader'], ['var(--h3)', 'Doubtful match', 'doubtful'], ['var(--hatch)', 'No answer', 'noAnswer']];
 const LOCATED_TIP = 'These sources publish a location for each address. The distance from that location to each answer is measured.';
-const CLAIMED_TIP = 'These sources publish no location, so there is no distance to measure. The bars show the match each geocoder reports. A house with a different number, or in a different country, is a doubtful address.';
+const CLAIMED_TIP = 'These sources publish no location, so there is no distance to measure. The bars show the match each geocoder reports. A house with a different number, or in a different country, is a doubtful match.';
 const ANY_TIP = 'Any result counts every answer, near or far. It needs no location to check against, so all sources are included' +
   (LEFT.length ? ` but ${listed(LEFT)}, which not every geocoder has results for.` : '.');
-const ALL_TIP = 'Not every source publishes a location, so there is no distance to measure. The bars show the match each geocoder reports. A house with a different number, in a different country, or over 1 km from the source\'s location (unless its street and postcode match), is a doubtful address.';
+const ALL_TIP = 'Not every source publishes a location, so there is no distance to measure. The bars show the match each geocoder reports. A house with a different number, in a different country, or over 1 km from the source\'s location (unless its street and postcode match), is a doubtful match.';
 const swatch = (o) => h('i.sw', { 'aria-hidden': true, style: `background:${o[0]}` });
 const key = (measured) => h('ul.legend', (measured ? BY_DISTANCE : BY_MATCH).map((o) => h('li', swatch(o), o[1])));
 function stack(r, { measured = true, thin, name = '' } = {}) {
@@ -649,7 +649,7 @@ const SCORES = [ // name, value, format, better: 1 high, -1 low, 0 neither; sour
   ['Within 1 km', of('p1k'), pc, 1, LOCATED],
   ['Within 100 m, no postcode', (sys, ks) => weighted(ks, sys, (a) => a.within_m?.['100'], (a) => a.with_reference, 'line-nopostcode'), pc, 1, LOCATED],
   ['House match', of('house'), pc, 0, ORDER],
-  ['Doubtful addresses', of('doubtful'), pc1, -1, ORDER],
+  ['Doubtful match', of('doubtful'), pc1, -1, ORDER],
   ['No answer', (sys, ks) => of(kindOf(ks) === 'dist' ? 'none' : 'noAnswer')(sys, ks), pc, -1, ORDER],
   ['Failed requests', (sys, ks) => weighted(ks, sys, (a) => a.errors, (a) => a.counted), pc1, -1, ORDER],
   ['Over 10 km off', of('over10'), pc1, -1, LOCATED],

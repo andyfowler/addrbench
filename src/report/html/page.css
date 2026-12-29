@@ -132,8 +132,8 @@ table.g td{vertical-align:middle;padding-top:11px;padding-bottom:11px}table.g th
 .out th,.out td{padding:13px 0;text-align:right;vertical-align:middle}.out tbody tr:last-child>*{border-bottom:0}
 .out thead th{font-size:13px;vertical-align:bottom;padding:0 0 10px}.out thead td{padding:0}.out thead th:nth-child(n+3){padding-left:14px}
 .out th:first-child{width:17.5%;text-align:left}.out th:nth-child(2),.out .vis{text-align:left}
-.out thead :nth-child(3){width:13%}.out thead :nth-child(4){width:12.5%}.out thead :nth-child(5){width:14.5%}.out thead :nth-child(n+6){width:10%}
-.out.any thead :nth-child(3){width:10%}.out.any thead :nth-child(4){width:12%}.out.any thead :nth-child(5){width:13%}.out.any thead :nth-child(6){width:16.5%}
+.out thead :nth-child(3){width:13%}.out thead :nth-child(4){width:12.5%}.out thead :nth-child(5){width:12.5%}.out thead :nth-child(n+6){width:10%}
+.out.any thead :nth-child(3){width:10%}.out.any thead :nth-child(4){width:12%}.out.any thead :nth-child(5){width:13%}.out.any thead :nth-child(6){width:13.5%}
 .out.links thead tr>:last-child{width:10%}
 .out tbody th{color:var(--ink);font-weight:600;font-size:17px;line-height:1.35}
 .out .n{display:block;font-size:12.5px;font-weight:400;color:var(--ink2);margin-top:2px}.out .sys+.n,.out .go+.n{margin-left:18px}

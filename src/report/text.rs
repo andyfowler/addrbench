@@ -290,7 +290,7 @@ fn accuracy(out: &mut String, r: &Report, b: &BatchInfo) {
     t.row("claims house level", col(&|a| pct_of(a, a.house_level)));
     let share = |a: &Accuracy, s: Option<f64>| s.map_or_else(|| "-".into(), |s| pct_of(a, s));
     t.row("    house match", col(&|a| share(a, a.house_match)));
-    t.row("    doubtful addresses", col(&|a| share(a, a.house_match.map(|m| (a.house_level - m).max(0.0)))));
+    t.row("    doubtful match", col(&|a| share(a, a.house_match.map(|m| (a.house_level - m).max(0.0)))));
     t.row("    number not checked", col(&|a| share(a, a.house_unchecked)));
     if line.iter().flatten().any(|a| a.house_same_number.is_some()) {
         t.row("    with the number sent", col(&|a| opt_pct(a.house_same_number)));
