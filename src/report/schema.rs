@@ -264,7 +264,7 @@ pub struct Accuracy {
     /// for `made-up-number`.
     #[serde(default)]
     pub house_match: Option<f64>,
-    /// Of `house_match`, those whose number cannot be compared: no number was found in the address, or none came back.
+    /// Of `house_match`, those whose number cannot be compared: no house number was found in the address, or none came back.
     #[serde(default)]
     pub house_unchecked: Option<f64>,
     #[serde(default)]

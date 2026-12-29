@@ -31,7 +31,7 @@ use crate::report::schema::{
     Accuracy, BatchInfo, CountryAccuracy, CountryCounts, CountryRows, ExampleRow, Latency, Miss, MissFile, PairedForms,
     Report, RunInfo, SCHEMA, SetAside, SpeedRate, SpeedSummary, SystemInfo,
 };
-use crate::row::{Form, Row, norm_number};
+use crate::row::{Form, Row, in_the_address, norm_number};
 use crate::util;
 use other_house::{Answered, OtherHouse, other_house};
 
@@ -129,6 +129,8 @@ pub(crate) struct Cell {
     pub ms: f64,
     /// The answer's house number against the one sent: `None` when the answer carries none.
     pub same_number: Option<bool>,
+    /// The answer's house number cannot be compared: it carries none, or the address has none.
+    pub unchecked: bool,
     /// A house answer that is clearly not the house asked for, and why.
     pub other_house: Option<OtherHouse>,
     /// Not the same number, but its leading parts: a Japanese chōme and block without the
@@ -664,6 +666,8 @@ fn read_answers(
             .as_deref()
             .and_then(crate::country::code)
             .or_else(|| serde_json::from_str::<RawCountry>(a.raw?.get()).ok()?.code());
+        let found = || a.number.as_deref().and_then(|got| in_the_address(&rows[i], got));
+        let unchecked = same_number.is_none() && found().is_none();
         let is_house = a.form != Form::MadeUpNumber && a.level.is_some_and(Level::is_house);
         let other_house = is_house
             .then(|| Answered {
@@ -681,6 +685,7 @@ fn read_answers(
             level: a.level,
             ms: a.ms,
             same_number,
+            unchecked,
             other_house,
             block_number,
             country,

@@ -5,13 +5,13 @@ use serde_json::Value;
 
 use super::blocks;
 use crate::country;
-use crate::row::{Row, contains_words, digit_runs, norm_number, not_a_house_number, other_number};
+use crate::row::{Row, contains_words, digit_runs, in_the_address, norm_number, not_a_house_number, other_number};
 use crate::thresholds::FAR_HOUSE_M;
 
 /// Why an answer is another house's.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(crate) enum OtherHouse {
-    /// Its number is not the one sent.
+    /// Its number is not the one sent, or none of the numbers in the address.
     Number,
     /// Its number stands in the address only as a floor, a unit, a kilometre or the postcode.
     NotANumber,
@@ -37,7 +37,8 @@ pub(crate) struct Answered<'a> {
 
 pub(crate) fn other_house(row: &Row, a: &Answered) -> Option<OtherHouse> {
     if let Some(got) = a.number {
-        if !a.same_number && row.number().is_some_and(|sent| other_number(&row.sent_without_postcode(), sent, got)) {
+        let other = || row.number().is_some_and(|sent| other_number(&row.sent_without_postcode(), sent, got));
+        if !a.same_number && (other() || in_the_address(row, got) == Some(false)) {
             return Some(OtherHouse::Number);
         }
         // The source's own number field settles it. A number read from the street does not.
@@ -289,6 +290,20 @@ mod tests {
                 distance: None,
             },
         )
+    }
+
+    #[test]
+    fn a_house_with_another_number() {
+        let r = row("37 Sample Road", "Leeds", "", "GB");
+        assert_eq!(check(&r, "50", "GB", "50 Sample Road, Leeds", None), Some(OtherHouse::Number));
+        // Which number is the house's is not known here, but it is not 50.
+        let r = row("Example House, 37 Sample Road", "Leeds", "", "GB");
+        assert_eq!(r.number(), None);
+        assert_eq!(check(&r, "50", "GB", "50 Sample Road, Leeds", None), Some(OtherHouse::Number));
+        assert_eq!(check(&r, "37", "GB", "37 Sample Road, Leeds", None), None);
+        // no number to hold it to
+        let r = row("Example House, Sample Road", "Leeds", "", "GB");
+        assert_eq!(check(&r, "50", "GB", "50 Sample Road, Leeds", None), None);
     }
 
     #[test]

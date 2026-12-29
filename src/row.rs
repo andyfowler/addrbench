@@ -9,7 +9,7 @@ use crate::thresholds::{MADE_UP_OFFSET, MADE_UP_SHARE};
 
 mod elsewhere;
 mod number;
-pub(crate) use elsewhere::not_a_house_number;
+pub(crate) use elsewhere::{in_the_address, not_a_house_number};
 pub use number::NUMBER_AFTER;
 pub(crate) use number::{ascii_digit, digit_runs, norm_number, other_number, trim_zeros};
 
