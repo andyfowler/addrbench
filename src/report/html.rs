@@ -72,6 +72,7 @@ fn page(r: &Report) -> Value {
                 c.country,
                 c.counted,
                 c.answered,
+                c.house_level,
                 c.house_match,
                 c.with_reference,
                 c.answered_with_reference,
@@ -123,7 +124,8 @@ mod tests {
     use super::*;
     use crate::report::schema::{BatchInfo, CountryCounts, ExampleRow, Miss, SystemInfo};
 
-    /// The page's "House match" leaves out houses that are clearly not the one asked for.
+    /// The page's "House match" leaves out houses that are clearly not the one asked for: those are
+    /// its "Doubtful addresses", the rest of the house level.
     #[test]
     fn the_page_counts_house_matches() {
         let report = Report {
@@ -137,8 +139,9 @@ mod tests {
             ..Report::default()
         };
         let fields = SCRIPT.split_once("const FIELDS = ['").unwrap().1.split_once("']").unwrap().0;
-        let at = 3 + fields.split("', '").position(|f| f == "house").unwrap(); // after batch, system, country
-        assert_eq!(page(&report)["counts"][0][at], 7);
+        let at = |name| 3 + fields.split("', '").position(|f| f == name).unwrap(); // after batch, system, country
+        let counts = &page(&report)["counts"][0];
+        assert_eq!((&counts[at("level")], &counts[at("house")]), (&json!(8), &json!(7)));
     }
 
     /// A fetch-only row stays off the page even if a Report held one, and no text from a row can
